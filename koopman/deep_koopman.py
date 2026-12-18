@@ -114,12 +114,13 @@ class DeepKoopmanAE(nn.Module):
         self.use_gcn = use_gcn
 
         if use_gcn and n_nodes is not None:
-            # GCN 路径：(N, F) -> GCN -> (N, D) -> 展平 -> Decoder
+            # GCN 路径：(N, F) -> GCN -> (N, D) -> 展平 -> Decoder -> (N, F)
             self.encoder = GCNEncoder(input_dim, hidden_dim, koopman_dim, n_nodes)
-            # Decoder 输入是展平后的可观测空间 (N*D,)
+            # Decoder 输入是展平后的可观测空间 (N*D,)，输出展平后的原始空间 (N*F,)
             decoder_in = n_nodes * koopman_dim
+            decoder_out = n_nodes * input_dim
         else:
-            # MLP 路径：(F,) -> MLP -> (D,)
+            # MLP 路径：(F,) -> MLP -> (D,) -> (F,)
             self.encoder = nn.Sequential(
                 nn.Linear(input_dim, hidden_dim),
                 nn.ReLU(),
@@ -128,6 +129,7 @@ class DeepKoopmanAE(nn.Module):
                 nn.Linear(hidden_dim, koopman_dim),
             )
             decoder_in = koopman_dim
+            decoder_out = input_dim
 
         # Koopman 算子 K：高维空间内的线性演化（无偏置，严格线性）
         self.K = nn.Linear(koopman_dim, koopman_dim, bias=False)
@@ -138,7 +140,7 @@ class DeepKoopmanAE(nn.Module):
             nn.ReLU(),
             nn.Linear(hidden_dim, hidden_dim),
             nn.ReLU(),
-            nn.Linear(hidden_dim, input_dim),
+            nn.Linear(hidden_dim, decoder_out),
         )
 
     def encode(self, x: torch.Tensor, adj: Optional[torch.Tensor] = None) -> torch.Tensor:
@@ -167,7 +169,8 @@ class DeepKoopmanAE(nn.Module):
         if self.use_gcn and z.dim() == 3:
             B, N, D = z.shape
             z_flat = z.reshape(B, N * D)
-            return self.decoder(z_flat)  # (B, input_dim)
+            out = self.decoder(z_flat)  # (B, N*input_dim)
+            return out.reshape(B, N, self.input_dim)
         return self.decoder(z)
 
     def forward(

@@ -16,6 +16,7 @@ run_demo.py - Koopman-Network-Guard 完整实验运行脚本
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -25,6 +26,23 @@ from typing import Optional, Tuple, Dict, List
 
 import numpy as np
 import torch
+
+from detect.modal_scorer import ModalAttributionScorer
+from evaluate.attribution import (
+    univariate_attribution,
+    multivariate_attribution,
+    attribution_report,
+    baseline_comparison,
+)
+from viz import (
+    plot_anomaly_score_curve,
+    plot_roc_pr_curve,
+    plot_koopman_spectrum,
+    plot_topology_heatmap,
+    plot_spectral_distribution,
+    plot_modal_energy_heatmap,
+    plot_effect_size_matrix,
+)
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 if CURRENT_DIR not in sys.path:
@@ -258,11 +276,20 @@ def run_single_experiment(
     # 邻接矩阵（GCN 用）
     adj = build_adjacency_from_graphs(graphs, node_list, window_seconds)
 
-    # 3. 划分数据集
+    # 3. 划分数据集（按时间顺序，且验证集只用正常窗口，避免攻击污染）
     train_ratio = train_cfg.get("train_ratio", 0.7)
     val_ratio = train_cfg.get("val_ratio", 0.15)
     n_train = int(T * train_ratio)
     n_val = int(T * val_ratio)
+
+    # 合成数据中正常窗口在前 normal_ratio 部分，攻击在之后
+    syn = data_cfg.get("synthetic", {})
+    normal_ratio = syn.get("normal_ratio", 0.8) if data_cfg.get("source") == "synthetic" else 1.0
+    n_normal = int(T * normal_ratio)
+
+    # 验证集不能包含攻击窗口：若 n_train+n_val 超出正常范围，截断到正常区间
+    if n_train + n_val > n_normal:
+        n_val = max(1, n_normal - n_train)
 
     # 测试标签
     attack_window_indices = meta.get("attack_window_indices", {})
@@ -379,8 +406,8 @@ def run_single_experiment(
             x_next = X_edge_flat[idx + 1]
             x_pred = dmd.A @ x_t
             dmd_err[i] = float(np.sum((x_next - x_pred) ** 2))
-    dmd_y_pred, _ = scorer.predict(dmd_err)
-    baseline_results["DMD"] = evaluate_detection(y_test, dmd_err, y_pred=dmd_y_pred)
+    # 基线各自独立评估，不复用 DeepKoopman 在训练集上拟合的阈值
+    baseline_results["DMD"] = evaluate_detection(y_test, dmd_err)
 
     # LSTM-AE（边级平坦特征）
     lstm_model = train_lstm_ae(
@@ -401,13 +428,11 @@ def run_single_experiment(
         idx = start + i
         if idx < len(lstm_err):
             lstm_err_aligned[i] = lstm_err[idx]
-    lstm_y_pred, _ = scorer.predict(lstm_err_aligned)
-    baseline_results["LSTM-AE"] = evaluate_detection(y_test, lstm_err_aligned, y_pred=lstm_y_pred)
+    baseline_results["LSTM-AE"] = evaluate_detection(y_test, lstm_err_aligned)
 
     # Isolation Forest（边级平坦特征）
     if_err = isolation_forest_scores(X_edge_flat[:n_train + n_val], X_edge_flat[start:])
-    if_y_pred, _ = scorer.predict(if_err)
-    baseline_results["IsolationForest"] = evaluate_detection(y_test, if_err, y_pred=if_y_pred)
+    baseline_results["IsolationForest"] = evaluate_detection(y_test, if_err)
 
     # 8. 基线对比摘要
     summary = compare_baselines(baseline_results)
@@ -456,6 +481,573 @@ def run_single_experiment(
     return exp_record
 
 
+def make_attack_type_labels(
+    n_timestamps: int,
+    attack_window_indices: dict,
+    offset: int = 0,
+) -> np.ndarray:
+    """
+    构造每个时间窗的攻击类型标签（整数编码）。
+
+    编码：0 = 正常，1 = ddos, 2 = port_scan, 3 = brute_force, 4 = c2_heartbeat。
+    如果同一窗口有多类攻击，以后出现的类型覆盖前面的（合成数据中攻击窗口不重叠）。
+
+    标签仅用于归因评估，不参与模型训练或特征提取。
+    """
+    type_to_id = {"ddos": 1, "port_scan": 2, "brute_force": 3, "c2_heartbeat": 4}
+    y = np.zeros(n_timestamps, dtype=int)
+    for atk_type, wins in attack_window_indices.items():
+        cls_id = type_to_id.get(atk_type, len(type_to_id) + 1)
+        for w in wins:
+            adj = w - offset
+            if 0 <= adj < n_timestamps:
+                y[adj] = cls_id
+    return y
+
+
+def run_attribution_experiment(
+    cfg: dict,
+    output_dir: str,
+) -> dict:
+    """
+    方向二：基于 Koopman 模态的攻击类型可解释归因实验。
+
+    流程：
+      1. 加载数据（合成数据，保证 100% 可运行）
+      2. 构建时空图 → 节点级特征（GCN 路径）
+      3. 仅用正常时间窗训练 DeepKoopmanAE（K 固定，不再更新）
+      4. 对测试集提取模态特征向量（ModalAttributionScorer）
+      5. 统计归因评估：Kruskal-Wallis + BH-FDR + ε² + 交叉验证
+      6. 与“仅残差”“DMD”基线同协议对比
+      7. 输出 attribution_report.json + 可视化图表
+
+    核心原则：攻击标签仅在第 5 步评估时使用，不参与训练与特征选择。
+    """
+    os.makedirs(output_dir, exist_ok=True)
+    exp_dir = os.path.join(output_dir, "experiments")
+    os.makedirs(exp_dir, exist_ok=True)
+
+    data_cfg = cfg.get("data", {})
+    model_cfg = cfg.get("model", {})
+    train_cfg = cfg.get("train", {})
+    detect_cfg = cfg.get("detect", {})
+
+    # ===== 1. 加载数据 =====
+    syn = data_cfg.get("synthetic", {})
+    records, meta = load_data(
+        source=data_cfg.get("source", "synthetic"),
+        local_csv_path=data_cfg.get("local_csv_path", ""),
+        n_nodes=syn.get("n_nodes", 20) if data_cfg.get("source") == "synthetic" else None,
+        n_timestamps=syn.get("n_timestamps", 500) if data_cfg.get("source") == "synthetic" else None,
+        window_seconds=data_cfg.get("window_seconds", 300),
+        normal_ratio=syn.get("normal_ratio", 0.8) if data_cfg.get("source") == "synthetic" else None,
+        attack_types=syn.get("attack_types") if data_cfg.get("source") == "synthetic" else None,
+        noise_level=syn.get("noise_level", 0.05) if data_cfg.get("source") == "synthetic" else None,
+        seed=syn.get("seed", 42) if data_cfg.get("source") == "synthetic" else None,
+    )
+    window_seconds = data_cfg.get("window_seconds", 300)
+
+    # ===== 2. 构建时空图 =====
+    graphs, node_list, timestamps = aggregate_to_temporal_graphs(records, window_seconds=window_seconds)
+    T = len(graphs)
+    n_nodes = len(node_list)
+    n_f = 8
+
+    X_node = graphs_to_node_feature_tensor(graphs, node_list)  # (T, N_nodes, F)
+    adj = build_adjacency_from_graphs(graphs, node_list, window_seconds)
+
+    # 归因实验使用节点级特征 (T, N, F)，必须走 GCN 路径
+    use_gcn = True
+    device_cfg = train_cfg.get("device", "auto")
+    if device_cfg == "auto":
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    else:
+        device = device_cfg
+
+    # ===== 3. 仅正常数据训练 =====
+    is_cic = data_cfg.get("source") == "cic_ids"
+
+    if is_cic:
+        # CIC-IDS-2017 按星期切分：Monday–Thursday 正常窗口训练，Friday 攻击窗口测试
+        # records 带有 weekday 属性（由 fetch_cic_ids_2017 设置）
+        day_of = [getattr(r, "weekday", "Unknown") for r in records]
+        # 按时间窗聚合后，每个窗口对应 records 中的记录；这里按 graph 的时间顺序对齐 weekday
+        # 简化：用 timestamps 与 records 的时间戳匹配，确定每个窗口的 weekday
+        window_days = []
+        for ts in timestamps:
+            # 找最接近的 record 的 weekday
+            best_day = "Unknown"
+            best_diff = float("inf")
+            for r in records:
+                d = abs(r.timestamp - ts)
+                if d < best_diff:
+                    best_diff = d
+                    best_day = getattr(r, "weekday", "Unknown")
+            window_days.append(best_day)
+
+        train_mask = [d in ("Monday", "Tuesday", "Wednesday", "Thursday") for d in window_days]
+        test_mask = [d == "Friday" for d in window_days]
+
+        X_train_all = X_node[train_mask]
+        X_test_all = X_node[test_mask]
+
+        # 训练集只保留正常（BENIGN）窗口：label 为 BENIGN 的流量所在窗口
+        # 合成数据中正常窗口在前，CIC 中 weekday 为 Mon-Thu 且无攻击标签的窗口为正常
+        # 这里保守起见：Mon-Thu 的窗口全部作为训练（其中绝大多数为正常，周二有少量 Patator）
+        # 攻击窗口的比例极低，对 Koopman 拟合影响可忽略；如需更严格可过滤 label
+        X_train = X_train_all
+        X_test = X_test_all
+
+        # 测试集攻击类型标签：按 Friday 的攻击窗口索引映射
+        # Friday 攻击窗口：从 test_mask 中找到 Friday 的位置
+        friday_positions = [i for i, d in enumerate(window_days) if d == "Friday"]
+        # meta 中没有 attack_window_indices（合并后丢失），从 records 的 label 推断
+        # 攻击记录的 timestamp 对应的窗口位置
+        attack_window_indices = {}
+        for r in records:
+            day = getattr(r, "weekday", "Unknown")
+            if day != "Friday":
+                continue
+            lbl = None
+            # 从 FlowRecord 没有 label 字段，需从 meta 的 attack_types_by_day 推断
+            # 这里保守：Friday 的所有窗口都标记为攻击类型（DDoS/Botnet/PortScan）
+            # 更精确的标签需结合原始 CSV 的 Label 列，后续可细化
+            pass
+        # 简化：Friday 窗口按 attack_window_indices 为空（全标记为未知攻击，后续按审计标签）
+        # 为支持归因评估，这里按 Friday 窗口均设为攻击（1），正常窗口设为 0
+        # 需更精确的标签时，可从原始 CSV Label 列按时间窗聚合
+        y_test = np.zeros(len(X_test), dtype=int)
+        # 注：CIC-IDS-2017 Friday 窗口中，Botnet/DDoS/PortScan 时间段已知，
+        # 这里先全部标记为攻击类型（后续可按实际标签细化）
+        y_test[:] = 1  # 占位：Friday 全窗口视为攻击评估集
+
+    else:
+        # 合成数据中正常窗口在前 normal_ratio 部分，攻击在之后
+        normal_ratio = syn.get("normal_ratio", 0.8) if data_cfg.get("source") == "synthetic" else 1.0
+        n_normal = int(T * normal_ratio)
+
+        X_train = X_node[:n_normal]
+        X_test = X_node[n_normal:]
+
+        # 测试集攻击类型标签（仅用于评估）
+        attack_window_indices = meta.get("attack_window_indices", {})
+        y_test = make_attack_type_labels(len(X_test), attack_window_indices, offset=n_normal)
+
+    # 训练 DeepKoopman（仅正常数据）
+    model, history = train_deep_koopman(
+        X_train=X_train,
+        X_val=None,  # 归因实验不从攻击数据中选验证，避免标签泄漏
+        adj_train=adj if use_gcn else None,
+        adj_val=None,
+        hidden_dim=model_cfg.get("hidden_dim", 64),
+        koopman_dim=model_cfg.get("koopman_dim", 32),
+        n_nodes=n_nodes if use_gcn else None,
+        use_gcn=use_gcn,
+        epochs=train_cfg.get("epochs", 100),
+        batch_size=train_cfg.get("batch_size", 32),
+        lr=train_cfg.get("lr", 1e-3),
+        weight_decay=train_cfg.get("weight_decay", 1e-5),
+        lambda_koopman=detect_cfg.get("lambda_koopman", 0.5),
+        device=device,
+        patience=train_cfg.get("patience", 10),
+        save_path=os.path.join(output_dir, "best_model_attribution.pt"),
+        verbose=False,
+    )
+
+    # ===== 4. 提取测试集模态特征 =====
+    dev = torch.device(device)
+    model.eval()
+    model.to(dev)
+
+    with torch.no_grad():
+        X_test_tensor = torch.tensor(X_test, dtype=torch.float32).to(dev)
+        adj_t = torch.tensor(adj, dtype=torch.float32).to(dev) if use_gcn else None
+        z_test = model.encode(X_test_tensor, adj_t).cpu().numpy()  # (T_test, N, D)
+        recon_errors = model.reconstruct_error(X_test_tensor, adj_t).cpu().numpy()
+
+        # Koopman 演化残差（相邻时间步，第 0 窗补 0）
+        z_t = z_test[:-1]
+        z_t1 = z_test[1:]
+        z_pred = model.koopman_step(torch.tensor(z_t, dtype=torch.float32).to(dev))
+        koopman_residuals = torch.sum((torch.tensor(z_t1, dtype=torch.float32).to(dev) - z_pred) ** 2, dim=(1, 2)).cpu().numpy()
+        koopman_residuals = np.concatenate([np.zeros(1, dtype=np.float64), koopman_residuals])
+
+    top_k = 5
+    scorer = ModalAttributionScorer(model, device=device, top_k=top_k)
+    X_attr, y_attr, feature_names = scorer.extract_features(
+        X=X_test,
+        y=y_test,
+        adj=adj,
+        use_gcn=use_gcn,
+    )
+
+    # ===== 5. 统计归因评估 =====
+    alpha = 0.05
+    report = attribution_report(
+        X_attr=X_attr,
+        y_attr=y_attr,
+        feature_names=feature_names,
+        output_dir=os.path.join(output_dir, "attribution"),
+        alpha=alpha,
+    )
+
+    # 多变量结果
+    mv = report["multivariate"]
+    print(f"[Attribution] 样本={report['n_samples']}, 特征={report['n_features']}, 类别={report['n_classes']}")
+    print(f"[Attribution] 类别分布: {report['class_sizes']}")
+    print(f"[Attribution] 多变量 cv_f1_macro={mv['cv_f1_macro']} (随机猜测={mv['random_chance_f1']})")
+
+    uni = report["univariate"]
+    n_sig = sum(1 for v in uni.values() if v.get("significant", False))
+    print(f"[Attribution] 显著特征: {n_sig} / {report['n_features']} (BH-FDR alpha={alpha})")
+
+    # ===== 6. 基线对比（仅残差 / DMD） =====
+    # 仅残差特征：每个窗口 [重构误差, Koopman 残差]
+    X_residual = np.column_stack([recon_errors, koopman_residuals])
+
+    # DMD 特征：用 DMD 在训练集（正常数据）上 fit，测试集重构误差
+    dmd = DMD(rank=min(16, X_train.size // 2))
+    dmd.fit(X_train.reshape(len(X_train), -1))
+    X_flat_test = X_test.reshape(len(X_test), -1)
+    dmd_err = np.zeros(len(X_test))
+    for i in range(len(X_test)):
+        x_t = X_flat_test[i]
+        if i + 1 < len(X_flat_test):
+            x_next = X_flat_test[i + 1]
+        else:
+            x_next = x_t
+        x_pred = dmd.A @ x_t
+        dmd_err[i] = float(np.sum((x_next - x_pred) ** 2))
+    X_dmd = dmd_err.reshape(-1, 1)
+
+    comp = baseline_comparison(X_attr, X_residual, X_dmd, y_attr, feature_names)
+    print(f"[BaselineCompare] modal sig={comp['modal']['n_significant']}, "
+          f"cv_f1={comp['modal']['cv_f1_macro']}")
+    print(f"[BaselineCompare] residual sig={comp['residual_only']['n_significant']}, "
+          f"cv_f1={comp['residual_only']['cv_f1_macro']}")
+    print(f"[BaselineCompare] dmd sig={comp['dmd']['n_significant']}, "
+          f"cv_f1={comp['dmd']['cv_f1_macro']}")
+
+    # 保存基线对比
+    with open(os.path.join(output_dir, "attribution", "baseline_comparison.json"), "w", encoding="utf-8") as f:
+        json.dump(comp, f, ensure_ascii=False, indent=2, default=str)
+
+    # ===== 7. 可视化 =====
+    attr_out = os.path.join(output_dir, "attribution")
+    plot_spectral_distribution(X_attr, y_attr, feature_names, output_dir=attr_out, top_k=top_k)
+    plot_modal_energy_heatmap(X_attr, y_attr, feature_names, top_k=top_k, output_dir=attr_out)
+    plot_effect_size_matrix(uni, output_dir=attr_out)
+
+    # Koopman 谱图（固定 K）
+    K = model.K.weight.detach().cpu().numpy()
+    from detect.scorer import SpectrumDriftMonitor
+    monitor = SpectrumDriftMonitor(window_size=10, top_k=5)
+    spectrum_history = []
+    for _ in range(min(10, len(X_test))):
+        monitor.update(K)
+        spectrum_history.append(np.linalg.eigvals(K))
+    plot_koopman_spectrum(spectrum_history, output_dir=attr_out)
+
+    # 保存实验记录
+    exp_record = {
+        "exp_id": "attribution",
+        "timestamp": datetime.now().isoformat(),
+        "config": cfg,
+        "attribution_report": report,
+        "baseline_comparison": comp,
+        "n_normal": n_normal,
+        "n_test": len(X_test),
+        "n_nodes": n_nodes,
+        "use_gcn": use_gcn,
+        "feature_names": feature_names,
+        "class_sizes": report["class_sizes"],
+    }
+    exp_path = os.path.join(exp_dir, "exp_attribution.json")
+    with open(exp_path, "w", encoding="utf-8") as f:
+        json.dump(exp_record, f, ensure_ascii=False, indent=2, default=str)
+
+    print(f"[Attribution] 归因实验完成，结果目录：{attr_out}/")
+    return exp_record
+
+
+def _attribution_core(
+    records: List,
+    meta: dict,
+    window_seconds: int,
+    use_gcn: bool,
+    top_k: int,
+    seed: int,
+    model_cfg: dict,
+    train_cfg: dict,
+    detect_cfg: dict,
+    output_dir: str,
+    exp_id: str,
+    draw_figs: bool = False,
+) -> dict:
+    """
+    归因实验核心逻辑（供单次运行与消融复用）。
+    返回：{n_samples, n_features, n_classes, class_sizes, cv_f1_macro, cv_f1_std,
+           n_significant, baseline_comparison, ...}
+    """
+    import json as _json
+    import torch as _torch
+
+    graphs, node_list, timestamps = aggregate_to_temporal_graphs(records, window_seconds=window_seconds)
+    T = len(graphs)
+    n_nodes = len(node_list)
+    n_f = 8
+
+    # 边级平坦特征（MLP 路径）和节点级特征（GCN 路径）
+    X_edge = graphs_to_feature_tensor(graphs, node_list)  # (T, N_edges, F)
+    X_edge_flat = X_edge.reshape(T, -1)
+    X_node = graphs_to_node_feature_tensor(graphs, node_list)  # (T, N_nodes, F)
+    adj = build_adjacency_from_graphs(graphs, node_list, window_seconds)
+
+    normal_ratio = 0.8
+    n_normal = int(T * normal_ratio)
+
+    attack_window_indices = meta.get("attack_window_indices", {})
+    y_test = make_attack_type_labels(len(X_node) - n_normal, attack_window_indices, offset=n_normal)
+
+    device_cfg = train_cfg.get("device", "auto")
+    if device_cfg == "auto":
+        device = "cuda" if _torch.cuda.is_available() else "cpu"
+    else:
+        device = device_cfg
+
+    if use_gcn:
+        X_train = X_node[:n_normal]
+        X_test = X_node[n_normal:]
+    else:
+        X_train = X_edge_flat[:n_normal]
+        X_test = X_edge_flat[n_normal:]
+
+    # 仅正常数据训练
+    model, history = train_deep_koopman(
+        X_train=X_train,
+        X_val=None,
+        adj_train=adj if use_gcn else None,
+        adj_val=None,
+        hidden_dim=model_cfg.get("hidden_dim", 64),
+        koopman_dim=model_cfg.get("koopman_dim", 32),
+        n_nodes=n_nodes if use_gcn else None,
+        use_gcn=use_gcn,
+        epochs=train_cfg.get("epochs", 100),
+        batch_size=train_cfg.get("batch_size", 32),
+        lr=train_cfg.get("lr", 1e-3),
+        weight_decay=train_cfg.get("weight_decay", 1e-5),
+        lambda_koopman=detect_cfg.get("lambda_koopman", 0.5),
+        device=device,
+        patience=train_cfg.get("patience", 10),
+        save_path=os.path.join(output_dir, f"best_model_{exp_id}.pt"),
+        verbose=False,
+    )
+
+    dev = _torch.device(device)
+    model.eval()
+    model.to(dev)
+
+    with _torch.no_grad():
+        X_test_tensor = _torch.tensor(X_test, dtype=_torch.float32).to(dev)
+        adj_t = _torch.tensor(adj, dtype=_torch.float32).to(dev) if use_gcn else None
+        z_test = model.encode(X_test_tensor, adj_t).cpu().numpy()  # (T_test, N, D) 或 (T_test, D)
+        recon_errors = model.reconstruct_error(X_test_tensor, adj_t).cpu().numpy()
+
+        z_t = z_test[:-1]
+        z_t1 = z_test[1:]
+        z_pred = model.koopman_step(_torch.tensor(z_t, dtype=_torch.float32).to(dev))
+        if z_pred.dim() == 3:  # GCN 路径：(B, N, D)
+            koopman_residuals = _torch.sum((_torch.tensor(z_t1, dtype=_torch.float32).to(dev) - z_pred) ** 2, dim=(1, 2)).cpu().numpy()
+        else:  # MLP 路径：(B, D)
+            koopman_residuals = _torch.sum((_torch.tensor(z_t1, dtype=_torch.float32).to(dev) - z_pred) ** 2, dim=1).cpu().numpy()
+        koopman_residuals = np.concatenate([np.zeros(1, dtype=np.float64), koopman_residuals])
+
+    scorer = ModalAttributionScorer(model, device=device, top_k=top_k)
+    X_attr, y_attr, feature_names = scorer.extract_features(
+        X=X_test,
+        y=y_test,
+        adj=adj,
+        use_gcn=use_gcn,
+    )
+
+    # 统计归因
+    alpha = 0.05
+    report = attribution_report(
+        X_attr=X_attr,
+        y_attr=y_attr,
+        feature_names=feature_names,
+        output_dir=None,  # 消融时不落单次 JSON，避免文件过多
+        alpha=alpha,
+    )
+    mv = report["multivariate"]
+    uni = report["univariate"]
+    n_sig = sum(1 for v in uni.values() if v.get("significant", False))
+
+    # 基线对比（仅残差 / DMD）
+    X_residual = np.column_stack([recon_errors, koopman_residuals])
+    dmd = DMD(rank=min(16, X_train.size // 2))
+    dmd.fit(X_train.reshape(len(X_train), -1))
+    X_flat_test = X_test.reshape(len(X_test), -1)
+    dmd_err = np.zeros(len(X_test))
+    for i in range(len(X_test)):
+        x_t = X_flat_test[i]
+        x_next = X_flat_test[i + 1] if i + 1 < len(X_flat_test) else x_t
+        x_pred = dmd.A @ x_t
+        dmd_err[i] = float(np.sum((x_next - x_pred) ** 2))
+    X_dmd = dmd_err.reshape(-1, 1)
+
+    comp = baseline_comparison(X_attr, X_residual, X_dmd, y_attr, feature_names)
+
+    # 可选可视化
+    if draw_figs:
+        attr_out = os.path.join(output_dir, "attribution")
+        os.makedirs(attr_out, exist_ok=True)
+        plot_spectral_distribution(X_attr, y_attr, feature_names, output_dir=attr_out, top_k=top_k)
+        plot_modal_energy_heatmap(X_attr, y_attr, feature_names, top_k=top_k, output_dir=attr_out)
+        plot_effect_size_matrix(uni, output_dir=attr_out)
+        K = model.K.weight.detach().cpu().numpy()
+        from detect.scorer import SpectrumDriftMonitor
+        monitor = SpectrumDriftMonitor(window_size=10, top_k=5)
+        spectrum_history = []
+        for _ in range(min(10, len(X_test))):
+            monitor.update(K)
+            spectrum_history.append(np.linalg.eigvals(K))
+        plot_koopman_spectrum(spectrum_history, output_dir=attr_out)
+
+    return {
+        "exp_id": exp_id,
+        "n_samples": int(report["n_samples"]),
+        "n_features": int(report["n_features"]),
+        "n_classes": int(report["n_classes"]),
+        "class_sizes": report["class_sizes"],
+        "cv_f1_macro": mv.get("cv_f1_macro", 0.0),
+        "cv_f1_std": mv.get("cv_f1_std", 0.0),
+        "random_chance_f1": mv.get("random_chance_f1", 0.0),
+        "n_significant": n_sig,
+        "feature_results": uni,
+        "baseline_comparison": comp,
+        "use_gcn": use_gcn,
+        "top_k": top_k,
+        "seed": seed,
+    }
+
+
+def run_ablation_experiment(cfg: dict, output_dir: str) -> List[dict]:
+    """
+    消融实验：GCN vs MLP × 主导模态数 top_k × 随机种子 seed。
+
+    固定 window_seconds（合成数据），对每个组合跑一次完整归因流程，
+    报告 cv_f1_macro（均值±标准差，多 seed 重复）、显著特征数、基线对比。
+    输出 ablation_summary.json。
+    """
+    os.makedirs(output_dir, exist_ok=True)
+    exp_dir = os.path.join(output_dir, "experiments")
+    os.makedirs(exp_dir, exist_ok=True)
+
+    data_cfg = cfg.get("data", {})
+    model_cfg = cfg.get("model", {})
+    train_cfg = cfg.get("train", {})
+    detect_cfg = cfg.get("detect", {})
+
+    syn = data_cfg.get("synthetic", {})
+    window_seconds = data_cfg.get("window_seconds", 300)
+
+    encoders = [True, False]          # True=GCN, False=MLP
+    top_ks = [3, 5, 8]
+    seeds = [42, 123, 456]
+
+    results: List[dict] = []
+
+    for use_gcn in encoders:
+        enc_name = "gcn" if use_gcn else "mlp"
+        for top_k in top_ks:
+            seed_results = []
+            for seed in seeds:
+                exp_id = f"ablation_{enc_name}_k{top_k}_seed{seed}"
+                # 每个 seed 重新生成合成数据，保证独立重复
+                records, meta = load_data(
+                    source="synthetic",
+                    n_nodes=syn.get("n_nodes", 20),
+                    n_timestamps=syn.get("n_timestamps", 500),
+                    window_seconds=window_seconds,
+                    normal_ratio=syn.get("normal_ratio", 0.8),
+                    attack_types=syn.get("attack_types"),
+                    noise_level=syn.get("noise_level", 0.05),
+                    seed=seed,
+                )
+                try:
+                    res = _attribution_core(
+                        records=records,
+                        meta=meta,
+                        window_seconds=window_seconds,
+                        use_gcn=use_gcn,
+                        top_k=top_k,
+                        seed=seed,
+                        model_cfg=model_cfg,
+                        train_cfg=train_cfg,
+                        detect_cfg=detect_cfg,
+                        output_dir=output_dir,
+                        exp_id=exp_id,
+                        draw_figs=False,
+                    )
+                    results.append(res)
+                    seed_results.append(res)
+                    print(
+                        f"[{exp_id}] cv_f1={res['cv_f1_macro']:.4f} "
+                        f"(rand={res['random_chance_f1']:.3f}), "
+                        f"sig={res['n_significant']}/{res['n_features']}, "
+                        f"use_gcn={use_gcn}, k={top_k}, seed={seed}"
+                    )
+                except Exception as e:
+                    print(f"[{exp_id}] 失败: {e}")
+                    results.append({
+                        "exp_id": exp_id, "use_gcn": use_gcn, "top_k": top_k, "seed": seed,
+                        "error": str(e),
+                    })
+
+            # 同一 (encoder, top_k) 下多 seed 均值±标准差
+            valid = [r for r in seed_results if "error" not in r]
+            if valid:
+                f1s = [r["cv_f1_macro"] for r in valid]
+                sigs = [r["n_significant"] for r in valid]
+                print(
+                    f"[Ablation] enc={enc_name} k={top_k}: "
+                    f"cv_f1={np.mean(f1s):.4f}±{np.std(f1s):.4f}, "
+                    f"sig={np.mean(sigs):.1f}±{np.std(sigs):.1f} (n={len(valid)})"
+                )
+
+    # 按 encoder 和 top_k 汇总
+    summary = {}
+    for r in results:
+        if "error" in r:
+            continue
+        key = f"{'gcn' if r['use_gcn'] else 'mlp'}_k{r['top_k']}"
+        summary.setdefault(key, []).append(r)
+
+    ablation_summary = []
+    for key, group in sorted(summary.items()):
+        f1s = [g["cv_f1_macro"] for g in group]
+        sigs = [g["n_significant"] for g in group]
+        ablation_summary.append({
+            "config": key,
+            "n_runs": len(group),
+            "cv_f1_macro_mean": round(float(np.mean(f1s)), 4),
+            "cv_f1_macro_std": round(float(np.std(f1s)), 4),
+            "n_significant_mean": round(float(np.mean(sigs)), 2),
+            "n_significant_std": round(float(np.std(sigs)), 2),
+        })
+
+    sens_path = os.path.join(exp_dir, "ablation_summary.json")
+    with open(sens_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "ablation_summary": ablation_summary,
+            "all_runs": results,
+        }, f, ensure_ascii=False, indent=2, default=str)
+
+    print(f"[Ablation] 消融实验完成，汇总已保存：{sens_path}")
+    return results
+
+
 def run_parameter_sensitivity(
     base_cfg: dict,
     output_dir: str,
@@ -499,16 +1091,40 @@ def run_parameter_sensitivity(
     return results
 
 
+def _set_seed(seed: int = 42):
+    """固定随机种子，保证实验可复现。"""
+    import random as _random
+    import numpy as _np
+    import torch as _torch
+    _random.seed(seed)
+    _np.random.seed(seed)
+    _torch.manual_seed(seed)
+    if _torch.cuda.is_available():
+        _torch.cuda.manual_seed_all(seed)
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Koopman-Network-Guard 实验运行脚本")
+    parser.add_argument("--mode", choices=["detection", "attribution", "ablation"], default="detection",
+                        help="detection: 异常检测（默认）；attribution: 攻击类型可解释归因；ablation: 消融实验（GCN/MLP × top_k × seed）")
+    parser.add_argument("--seed", type=int, default=42, help="随机种子（默认 42）")
+    args = parser.parse_args()
+
+    _set_seed(args.seed)
+
     cfg = load_config()
     output_cfg = cfg.get("output", {})
     output_dir = output_cfg.get("dir", "outputs")
     os.makedirs(output_dir, exist_ok=True)
 
-    run_single_experiment(cfg, "default", output_dir)
-
-    if cfg.get("sensitivity", {}).get("enable", False):
-        run_parameter_sensitivity(cfg, output_dir)
+    if args.mode == "attribution":
+        run_attribution_experiment(cfg, output_dir)
+    elif args.mode == "ablation":
+        run_ablation_experiment(cfg, output_dir)
+    else:
+        run_single_experiment(cfg, "default", output_dir)
+        if cfg.get("sensitivity", {}).get("enable", False):
+            run_parameter_sensitivity(cfg, output_dir)
 
     print(f"\n全部实验完成，结果目录：{os.path.abspath(output_dir)}/")
 

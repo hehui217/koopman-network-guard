@@ -28,6 +28,7 @@ class FlowRecord:
     packet_count: int
     duration: float
     timestamp: float
+    label: str = "BENIGN"  # 流量标签，CIC-IDS-2017 用于按星期/类型切分训练/测试
 
 
 def _rand_ip(prefix: str = "10.0.") -> str:
