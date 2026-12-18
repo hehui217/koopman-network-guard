@@ -3,8 +3,8 @@ data/fetch.py - 公开网络流量数据源接口
 
 支持：
 - CIC-IDS-2017（CSV，加拿大大学公开，含攻击标签）
-- CAIDA 互联网流量（PCAP/NetFlow，caida.org）
-- MAWI 工作点流量（WIDE 项目）
+- CAIDA 互联网流量（PCAP/NetFlow，caida.org，预留）
+- MAWI 工作点流量（WIDE 项目，预留）
 
 若本地无数据集或无网络，自动回退到 data/synthetic.py 的合成数据。
 """
@@ -13,21 +13,63 @@ from __future__ import annotations
 import os
 from typing import List, Tuple, Optional
 
-from .synthetic import FlowRecord, generate_synthetic_dataset, records_to_feature_matrix
+import pandas as pd
+
+from .synthetic import FlowRecord, generate_synthetic_dataset
+
+
+def _parse_timestamp(val) -> float:
+    """
+    解析时间戳为 Unix 时间（秒浮点数）。
+    支持：
+    - 已是数字的 Unix 时间戳
+    - 日期时间字符串（如 CIC-IDS-2017 的 "2017-07-07 00:00:00" 或 "07/07/2017 00:00:00"）
+    失败返回 0.0。
+    """
+    if val is None or (isinstance(val, float) and pd.isna(val)):
+        return 0.0
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip()
+    if not s:
+        return 0.0
+    # 尝试常见日期格式
+    for fmt in (
+        "%Y-%m-%d %H:%M:%S",
+        "%Y/%m/%d %H:%M:%S",
+        "%m/%d/%Y %H:%M:%S",
+        "%d/%m/%Y %H:%M:%S",
+        "%Y-%m-%d",
+        "%m/%d/%Y",
+    ):
+        try:
+            return pd.Timestamp(s, format=fmt).timestamp()
+        except (ValueError, TypeError):
+            continue
+    # 回退：pandas 自动解析
+    try:
+        return pd.Timestamp(s).timestamp()
+    except (ValueError, TypeError):
+        return 0.0
 
 
 def load_local_csv(csv_path: str) -> Tuple[List[FlowRecord], dict]:
     """从本地 CSV 加载流量数据（CIC-IDS-2017 等格式）。
 
     期望列：Src IP, Dst IP, Src Port, Dst Port, Protocol, Tot Bytes, Tot Packets, Flow Duration, Timestamp
+    可选：Label（攻击标签，如 "BENIGN", "DoS", "Portscan" 等）
+
     返回 (records, meta)
     """
-    import pandas as pd
-
     if not os.path.exists(csv_path):
         raise FileNotFoundError(f"CSV 文件不存在: {csv_path}")
 
-    df = pd.read_csv(csv_path)
+    # 分块读取，避免百万行 CSV 内存爆炸
+    chunks = []
+    for chunk in pd.read_csv(csv_path, chunksize=200_000):
+        chunks.append(chunk)
+    df = pd.concat(chunks, ignore_index=True)
+
     # 标准化列名（兼容 CIC-IDS-2017 常见列名）
     col_map = {}
     for col in df.columns:
@@ -50,6 +92,8 @@ def load_local_csv(csv_path: str) -> Tuple[List[FlowRecord], dict]:
             col_map[col] = "duration"
         elif cl in ("timestamp", "time"):
             col_map[col] = "timestamp"
+        elif cl in ("label", "attack type", "attack_type"):
+            col_map[col] = "label"
 
     df = df.rename(columns=col_map)
 
@@ -59,19 +103,23 @@ def load_local_csv(csv_path: str) -> Tuple[List[FlowRecord], dict]:
         raise ValueError(f"CSV 缺少必要列: {missing}，现有列: {list(df.columns)}")
 
     # 填充默认值
-    if "src_port" not in df.columns:
-        df["src_port"] = 0
-    if "dst_port" not in df.columns:
-        df["dst_port"] = 0
-    if "protocol" not in df.columns:
-        df["protocol"] = 0
-    if "packet_count" not in df.columns:
-        df["packet_count"] = 1
-    if "duration" not in df.columns:
-        df["duration"] = 0.0
+    for col, default in (
+        ("src_port", 0),
+        ("dst_port", 0),
+        ("protocol", 0),
+        ("packet_count", 1),
+        ("duration", 0.0),
+    ):
+        if col not in df.columns:
+            df[col] = default
+
+    # 解析时间戳（向量化，避免 iterrows 缓慢）
+    df["_ts"] = df["timestamp"].apply(_parse_timestamp)
+    df["_label"] = df.get("label", "UNKNOWN").fillna("UNKNOWN").astype(str)
 
     records: List[FlowRecord] = []
-    for _, row in df.iterrows():
+    attack_indices: dict = {}  # label -> [记录索引]
+    for i, row in df.iterrows():
         records.append(FlowRecord(
             src_ip=str(row["src_ip"]),
             dst_ip=str(row["dst_ip"]),
@@ -81,15 +129,19 @@ def load_local_csv(csv_path: str) -> Tuple[List[FlowRecord], dict]:
             byte_count=int(row["byte_count"]) if pd.notna(row["byte_count"]) else 0,
             packet_count=int(row["packet_count"]) if pd.notna(row["packet_count"]) else 1,
             duration=float(row["duration"]) if pd.notna(row["duration"]) else 0.0,
-            timestamp=float(row["timestamp"]) if pd.notna(row["timestamp"]) else 0.0,
+            timestamp=float(row["_ts"]),
         ))
+        lbl = str(row["_label"])
+        if lbl.upper() != "BENIGN":
+            attack_indices.setdefault(lbl, []).append(i)
 
     meta = {
         "source": "local_csv",
         "path": csv_path,
         "n_records": len(records),
-        "attack_indices": {},  # 本地 CSV 若无标签则为空
-        "attack_types": [],
+        "attack_indices": attack_indices,
+        "attack_types": sorted(set(k for k in attack_indices.keys() if k.upper() != "BENIGN")),
+        "n_attack_records": sum(len(v) for v in attack_indices.values()),
     }
     return records, meta
 

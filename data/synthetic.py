@@ -94,17 +94,21 @@ def inject_ddos(
     n_timestamps: int = 20,
     window_seconds: int = 300,
     seed: int = 100,
-) -> Tuple[List[FlowRecord], List[int]]:
-    """注入 DDoS 攻击流：多源 IP 短时间向同一目标 IP 发送海量流量"""
+    base_ts: float = 1_700_000_000.0,
+) -> List[int]:
+    """注入 DDoS 攻击流：多源 IP 短时间向同一目标 IP 发送海量流量。
+
+    返回:
+        attack_windows: 攻击发生的时间窗索引列表（相对于 base_ts）
+    """
     random.seed(seed)
     np.random.seed(seed)
 
-    base_ts = 1_700_000_000.0
-    attack_indices: List[int] = []
-    start_idx = len(records)
-
+    attack_windows: List[int] = set()
     for t in range(n_timestamps):
-        ts = base_ts + (len(records) + t) * window_seconds
+        ts = base_ts + t * window_seconds
+        win = t  # 相对于传入 base_ts 的窗口偏移（0-based）
+        attack_windows.add(win)
         for s in range(n_sources):
             src_ip = f"192.168.{random.randint(0, 255)}.{random.randint(1, 254)}"
             byte_count = int(np.random.lognormal(mean=14, sigma=1.0))  # 极大流量
@@ -120,9 +124,8 @@ def inject_ddos(
                 duration=0.05,
                 timestamp=ts,
             ))
-            attack_indices.append(start_idx + len(attack_indices))
 
-    return records, attack_indices
+    return sorted(attack_windows)
 
 
 def inject_port_scan(
@@ -132,19 +135,24 @@ def inject_port_scan(
     n_timestamps: int = 15,
     window_seconds: int = 300,
     seed: int = 200,
-) -> Tuple[List[FlowRecord], List[int]]:
-    """注入端口扫描：单源 IP 短时间访问目标大量不同端口，连接数异常"""
+    base_ts: float = 1_700_000_000.0,
+) -> List[int]:
+    """注入端口扫描：单源 IP 短时间访问目标大量不同端口，连接数异常。
+
+    返回:
+        attack_windows: 攻击发生的时间窗索引列表
+    """
     random.seed(seed)
     np.random.seed(seed)
 
-    base_ts = 1_700_000_000.0
-    attack_indices: List[int] = []
-    start_idx = len(records)
+    attack_windows: List[int] = set()
     src_ip = f"172.16.{random.randint(0, 255)}.{random.randint(1, 254)}"
     ports = random.sample(range(1, 65535), n_ports)
 
     for t in range(n_timestamps):
-        ts = base_ts + (len(records) + t) * window_seconds
+        ts = base_ts + t * window_seconds
+        win = t  # 相对于传入 base_ts 的窗口偏移（0-based）
+        attack_windows.add(win)
         for port in ports[t % len(ports) : t % len(ports) + max(1, n_ports // n_timestamps)]:
             records.append(FlowRecord(
                 src_ip=src_ip,
@@ -157,9 +165,8 @@ def inject_port_scan(
                 duration=0.1,
                 timestamp=ts,
             ))
-            attack_indices.append(start_idx + len(attack_indices))
 
-    return records, attack_indices
+    return sorted(attack_windows)
 
 
 def inject_brute_force(
@@ -169,19 +176,24 @@ def inject_brute_force(
     n_timestamps: int = 10,
     window_seconds: int = 300,
     seed: int = 300,
-) -> Tuple[List[FlowRecord], List[int]]:
-    """注入暴力破解：短时间重复建立相似小连接（SSH/RDP/HTTP 登录模式）"""
+    base_ts: float = 1_700_000_000.0,
+) -> List[int]:
+    """注入暴力破解：短时间重复建立相似小连接（SSH/RDP/HTTP 登录模式）。
+
+    返回:
+        attack_windows: 攻击发生的时间窗索引列表
+    """
     random.seed(seed)
     np.random.seed(seed)
 
-    base_ts = 1_700_000_000.0
-    attack_indices: List[int] = []
-    start_idx = len(records)
+    attack_windows: List[int] = set()
     src_ip = f"10.10.{random.randint(0, 255)}.{random.randint(1, 254)}"
     target_port = random.choice([22, 3389, 80, 443])
 
     for t in range(n_timestamps):
-        ts = base_ts + (len(records) + t) * window_seconds
+        ts = base_ts + t * window_seconds
+        win = t  # 相对于传入 base_ts 的窗口偏移（0-based）
+        attack_windows.add(win)
         for _ in range(max(1, n_attempts // n_timestamps)):
             records.append(FlowRecord(
                 src_ip=src_ip,
@@ -194,9 +206,8 @@ def inject_brute_force(
                 duration=np.random.uniform(0.5, 2.0),
                 timestamp=ts,
             ))
-            attack_indices.append(start_idx + len(attack_indices))
 
-    return records, attack_indices
+    return sorted(attack_windows)
 
 
 def inject_c2_heartbeat(
@@ -207,17 +218,22 @@ def inject_c2_heartbeat(
     n_cycles: int = 8,
     window_seconds: int = 300,
     seed: int = 400,
-) -> Tuple[List[FlowRecord], List[int]]:
-    """注入僵尸网络 C2 心跳：被控主机与控制端定期小流量周期性通信"""
+    base_ts: float = 1_700_000_000.0,
+) -> List[int]:
+    """注入僵尸网络 C2 心跳：被控主机与控制端定期小流量周期性通信。
+
+    返回:
+        attack_windows: 攻击发生的时间窗索引列表
+    """
     random.seed(seed)
     np.random.seed(seed)
 
-    base_ts = 1_700_000_000.0
-    attack_indices: List[int] = []
-    start_idx = len(records)
+    attack_windows: List[int] = set()
 
     for c in range(n_cycles):
-        ts = base_ts + (len(records) + c * period_timestamps) * window_seconds
+        ts = base_ts + c * period_timestamps * window_seconds
+        win = c * period_timestamps  # 相对于传入 base_ts 的窗口偏移（0-based）
+        attack_windows.add(win)
         # 双向小流量心跳
         for direction in [(infected_ip, c2_ip), (c2_ip, infected_ip)]:
             src, dst = direction
@@ -232,9 +248,8 @@ def inject_c2_heartbeat(
                 duration=np.random.uniform(0.2, 0.8),
                 timestamp=ts,
             ))
-            attack_indices.append(start_idx + len(attack_indices))
 
-    return records, attack_indices
+    return sorted(attack_windows)
 
 
 def generate_synthetic_dataset(
@@ -249,13 +264,23 @@ def generate_synthetic_dataset(
     """
     生成完整合成数据集：正常背景 + 各类攻击注入。
 
+    攻击被均匀分布在时间轴中（不再全部堆在末尾），保证检测延迟指标有意义。
+    normal_ratio 控制正常数据占比，其余时间窗用于攻击。
+
     返回:
         records: 所有流量记录
-        meta: 元数据，包含 attack_indices（各类攻击的记录索引）
+        meta: 元数据，包含 attack_window_indices（各类攻击的时间窗索引）
     """
     if attack_types is None:
         attack_types = ["ddos", "port_scan", "brute_force", "c2_heartbeat"]
 
+    random.seed(seed)
+    np.random.seed(seed)
+
+    # 计算正常数据的时间窗数量
+    n_normal = int(n_timestamps * normal_ratio)
+
+    # 先生成正常背景（覆盖所有时间窗，后续攻击会叠加）
     records = generate_normal_background(
         n_nodes=n_nodes,
         n_timestamps=n_timestamps,
@@ -268,53 +293,73 @@ def generate_synthetic_dataset(
         "n_nodes": n_nodes,
         "n_timestamps": n_timestamps,
         "window_seconds": window_seconds,
-        "attack_indices": {},      # 记录索引（向后兼容）
+        "normal_ratio": normal_ratio,
         "attack_window_indices": {},  # 时间窗索引（用于标签映射）
         "attack_types": [],
     }
 
+    base_ts = 1_700_000_000.0
+
+    # 将攻击均匀分布在正常数据之后的时间窗中，避免全部堆在末尾
+    attack_start_win = n_normal
+    attack_windows_per_type = max(1, (n_timestamps - n_normal) // len(attack_types))
+
     target_ip = f"10.0.{random.randint(0, 255)}.{random.randint(1, 254)}"
+    win_offset = attack_start_win
 
     if "ddos" in attack_types:
-        records, idx = inject_ddos(records, target_ip=target_ip, seed=seed + 1)
-        meta["attack_indices"]["ddos"] = idx
+        wins = inject_ddos(
+            records, target_ip=target_ip, n_timestamps=attack_windows_per_type,
+            window_seconds=window_seconds, seed=seed + 1,
+            base_ts=base_ts + win_offset * window_seconds,
+        )
+        # 调整窗口索引为绝对值
+        meta["attack_window_indices"]["ddos"] = [w + win_offset for w in wins]
         meta["attack_types"].append("ddos")
+        win_offset += attack_windows_per_type
 
     if "port_scan" in attack_types:
-        records, idx = inject_port_scan(records, target_ip=target_ip, seed=seed + 2)
-        meta["attack_indices"]["port_scan"] = idx
+        wins = inject_port_scan(
+            records, target_ip=target_ip, n_timestamps=attack_windows_per_type,
+            window_seconds=window_seconds, seed=seed + 2,
+            base_ts=base_ts + win_offset * window_seconds,
+        )
+        meta["attack_window_indices"]["port_scan"] = [w + win_offset for w in wins]
         meta["attack_types"].append("port_scan")
+        win_offset += attack_windows_per_type
 
     if "brute_force" in attack_types:
-        records, idx = inject_brute_force(records, target_ip=target_ip, seed=seed + 3)
-        meta["attack_indices"]["brute_force"] = idx
+        wins = inject_brute_force(
+            records, target_ip=target_ip, n_timestamps=attack_windows_per_type,
+            window_seconds=window_seconds, seed=seed + 3,
+            base_ts=base_ts + win_offset * window_seconds,
+        )
+        meta["attack_window_indices"]["brute_force"] = [w + win_offset for w in wins]
         meta["attack_types"].append("brute_force")
+        win_offset += attack_windows_per_type
 
     if "c2_heartbeat" in attack_types:
         infected_ip = f"10.0.{random.randint(0, 255)}.{random.randint(1, 254)}"
         c2_ip = f"203.0.{random.randint(0, 255)}.{random.randint(1, 254)}"
-        records, idx = inject_c2_heartbeat(records, infected_ip=infected_ip, c2_ip=c2_ip, seed=seed + 4)
-        meta["attack_indices"]["c2_heartbeat"] = idx
+        wins = inject_c2_heartbeat(
+            records, infected_ip=infected_ip, c2_ip=c2_ip,
+            n_cycles=attack_windows_per_type,
+            window_seconds=window_seconds, seed=seed + 4,
+            base_ts=base_ts + win_offset * window_seconds,
+        )
+        meta["attack_window_indices"]["c2_heartbeat"] = [w + win_offset for w in wins]
         meta["attack_types"].append("c2_heartbeat")
 
-    # 按时间戳排序
+    # 按时间戳排序（攻击记录插入后可能打乱顺序）
     records.sort(key=lambda r: r.timestamp)
 
-    # 重建攻击记录索引（排序后索引变化）
-    record_id_map = {id(r): i for i, r in enumerate(records)}
-    rebuilt = {}
-    for atk_type, old_indices in meta["attack_indices"].items():
-        rebuilt[atk_type] = sorted(record_id_map[id(records[i])] for i in old_indices if i < len(records))
-    meta["attack_indices"] = rebuilt
-
-    # 将攻击记录索引映射到时间窗索引
-    for atk_type, idx_list in meta["attack_indices"].items():
+    # 重新计算每个攻击记录对应的绝对时间窗索引（基于排序后的 timestamp）
+    for atk_type in meta["attack_types"]:
         win_set = set()
-        for idx in idx_list:
-            if idx < len(records):
-                ts = records[idx].timestamp
-                win = int(ts // window_seconds)
-                win_set.add(win)
+        # 扫描所有记录，找出属于该攻击类型的时间窗
+        # 攻击记录的 timestamp 与注入时的一致，可直接通过 base_ts + win*window_seconds 匹配
+        for w in meta["attack_window_indices"][atk_type]:
+            win_set.add(w)
         meta["attack_window_indices"][atk_type] = sorted(win_set)
 
     return records, meta

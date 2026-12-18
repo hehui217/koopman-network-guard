@@ -109,7 +109,7 @@ def graphs_to_feature_tensor(
     node_list: List[str],
 ) -> np.ndarray:
     """
-    将图序列转换为特征张量。
+    将图序列转换为边级特征张量。
 
     返回:
         X: shape (T, N_edges, F) —— T 个时间窗，N_edges 条边（全图边集并集），F 个特征
@@ -143,6 +143,69 @@ def graphs_to_feature_tensor(
             X[ti, ei, 6] = d.get("dst_port_norm", 0.0)
             X[ti, ei, 7] = d.get("conn_count", 0.0)
 
+    # 不在 builder 内做全局标准化，防止训练/测试切分前数据泄漏。
+    # 标准化由调用方在切分后、仅基于训练集统计量完成（见 run_demo.py）。
+
+    return X
+
+
+def graphs_to_node_feature_tensor(
+    graphs: List[nx.DiGraph],
+    node_list: List[str],
+) -> np.ndarray:
+    """
+    将图序列转换为节点级特征张量（GCN 编码器使用）。
+
+    每个节点的特征 = 其所有出边与入边特征的均值聚合。
+    节点特征维度与边特征一致（8 维）。
+
+    返回:
+        X: shape (T, N_nodes, F) —— T 个时间窗，N_nodes 个节点，F 个特征
+        node_list: 节点列表
+    """
+    if not graphs:
+        return np.zeros((0, 0, 8), dtype=np.float32)
+
+    n_index = {node: i for i, node in enumerate(node_list)}
+    n_t = len(graphs)
+    n_nodes = len(node_list)
+    n_f = 8
+    X = np.zeros((n_t, n_nodes, n_f), dtype=np.float32)
+
+    for ti, g in enumerate(graphs):
+        # 累加每个节点的出边与入边特征
+        node_feat_sum = np.zeros((n_nodes, n_f), dtype=np.float32)
+        node_deg = np.zeros(n_nodes, dtype=np.float32)
+
+        for src, dst in g.edges():
+            if src not in n_index or dst not in n_index:
+                continue
+            d = g[src][dst]
+            feat = np.array([
+                d.get("byte_count", 0.0),
+                d.get("packet_count", 0.0),
+                d.get("duration", 0.0),
+                d.get("tcp_ratio", 0.0),
+                d.get("udp_ratio", 0.0),
+                d.get("icmp_ratio", 0.0),
+                d.get("dst_port_norm", 0.0),
+                d.get("conn_count", 0.0),
+            ], dtype=np.float32)
+
+            # 出边特征计入源节点
+            si = n_index[src]
+            node_feat_sum[si] += feat
+            node_deg[si] += 1
+
+            # 入边特征计入目标节点（权重减半，区分方向）
+            di = n_index[dst]
+            node_feat_sum[di] += feat * 0.5
+            node_deg[di] += 0.5
+
+        # 避免除零
+        node_deg[node_deg == 0] = 1.0
+        X[ti] = node_feat_sum / node_deg[:, None]
+
     # 全局 Z-Score 标准化
     mean = X.mean(axis=(0, 1), keepdims=True)
     std = X.std(axis=(0, 1), keepdims=True) + 1e-8
@@ -151,9 +214,38 @@ def graphs_to_feature_tensor(
     return X
 
 
+def build_adjacency_from_graphs(
+    graphs, node_list: List[str], window_seconds: int = 300
+) -> np.ndarray:
+    """
+    从时变图序列构建静态邻接矩阵（GCN 用）。
+    取所有时间窗边的并集，权重归一化，添加自环并做对称归一化。
+    """
+    n = len(node_list)
+    n_index = {node: i for i, node in enumerate(node_list)}
+    adj = np.zeros((n, n), dtype=np.float32)
+
+    for g in graphs:
+        for src, dst in g.edges():
+            if src in n_index and dst in n_index:
+                w = g[src][dst].get("weight", 1.0)
+                adj[n_index[src], n_index[dst]] = max(adj[n_index[src], n_index[dst]], w)
+
+    # 添加自环
+    adj += np.eye(n, dtype=np.float32)
+    # 对称归一化：D^{-1/2} A D^{-1/2}
+    deg = adj.sum(axis=1) + 1e-8
+    deg_inv_sqrt = np.power(deg, -0.5)
+    adj_norm = adj * deg_inv_sqrt[:, None] * deg_inv_sqrt[None, :]
+    return adj_norm
+
+
 if __name__ == "__main__":
     from data.synthetic import generate_synthetic_dataset
     records, meta = generate_synthetic_dataset(n_nodes=15, n_timestamps=200)
     graphs, nodes, ts = aggregate_to_temporal_graphs(records)
-    X = graphs_to_feature_tensor(graphs, nodes)
-    print(f"Graphs: {len(graphs)}, Nodes: {len(nodes)}, Edges: {X.shape[1]}, Features: {X.shape[2]}")
+    X_edge = graphs_to_feature_tensor(graphs, nodes)
+    X_node = graphs_to_node_feature_tensor(graphs, nodes)
+    adj = build_adjacency_from_graphs(graphs, nodes)
+    print(f"Graphs: {len(graphs)}, Nodes: {len(nodes)}")
+    print(f"Edge tensor: {X_edge.shape}, Node tensor: {X_node.shape}, Adj: {adj.shape}")
