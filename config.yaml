@@ -2,9 +2,9 @@
 
 data:
   # 数据源：cic_ids / caida / mawi / synthetic（合成数据，fallback）
-  source: synthetic
+  source: cic_ids
   # 本地数据集路径（如已下载 CIC-IDS-2017 CSV，填写此处）
-  local_csv_path: ""
+  local_csv_path: "E:\\datasets\\CIC-IDS-2017\\TrafficLabelling"
   # 时间窗大小（秒），用于流量分片
   window_seconds: 300
   # 合成数据参数
