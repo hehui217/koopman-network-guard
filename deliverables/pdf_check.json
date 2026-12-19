@@ -1,0 +1,171 @@
+{
+  "pages": 23,
+  "image_count": 7,
+  "geometry_errors": [],
+  "visual_review": false,
+  "details": [
+    {
+      "page": 1,
+      "characters": 121,
+      "images": []
+    },
+    {
+      "page": 2,
+      "characters": 254,
+      "images": []
+    },
+    {
+      "page": 3,
+      "characters": 1004,
+      "images": []
+    },
+    {
+      "page": 4,
+      "characters": 1581,
+      "images": []
+    },
+    {
+      "page": 5,
+      "characters": 1053,
+      "images": []
+    },
+    {
+      "page": 6,
+      "characters": 691,
+      "images": []
+    },
+    {
+      "page": 7,
+      "characters": 1021,
+      "images": []
+    },
+    {
+      "page": 8,
+      "characters": 638,
+      "images": []
+    },
+    {
+      "page": 9,
+      "characters": 1147,
+      "images": []
+    },
+    {
+      "page": 10,
+      "characters": 1174,
+      "images": []
+    },
+    {
+      "page": 11,
+      "characters": 1176,
+      "images": []
+    },
+    {
+      "page": 12,
+      "characters": 505,
+      "images": []
+    },
+    {
+      "page": 13,
+      "characters": 722,
+      "images": [
+        [
+          88.4000015258789,
+          240.60076904296875,
+          519.25,
+          460.10076904296875
+        ]
+      ]
+    },
+    {
+      "page": 14,
+      "characters": 1109,
+      "images": []
+    },
+    {
+      "page": 15,
+      "characters": 1500,
+      "images": []
+    },
+    {
+      "page": 16,
+      "characters": 828,
+      "images": [
+        [
+          88.4000015258789,
+          154.10076904296875,
+          519.25,
+          342.5007629394531
+        ]
+      ]
+    },
+    {
+      "page": 17,
+      "characters": 598,
+      "images": [
+        [
+          88.4000015258789,
+          70.80076599121094,
+          519.25,
+          260.60076904296875
+        ]
+      ]
+    },
+    {
+      "page": 18,
+      "characters": 1039,
+      "images": [
+        [
+          88.4000015258789,
+          70.80075073242188,
+          519.25,
+          259.45074462890625
+        ]
+      ]
+    },
+    {
+      "page": 19,
+      "characters": 579,
+      "images": [
+        [
+          88.4000015258789,
+          70.80079650878906,
+          519.25,
+          249.50079345703125
+        ]
+      ]
+    },
+    {
+      "page": 20,
+      "characters": 434,
+      "images": [
+        [
+          88.4000015258789,
+          70.80075073242188,
+          519.25,
+          259.45074462890625
+        ],
+        [
+          88.4000015258789,
+          292.85076904296875,
+          519.25,
+          481.4007568359375
+        ]
+      ]
+    },
+    {
+      "page": 21,
+      "characters": 818,
+      "images": []
+    },
+    {
+      "page": 22,
+      "characters": 1805,
+      "images": []
+    },
+    {
+      "page": 23,
+      "characters": 407,
+      "images": []
+    }
+  ]
+}

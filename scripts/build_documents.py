@@ -24,7 +24,7 @@ def build():
     for name,size in [('Normal',11),('Heading 1',16),('Heading 2',13),('Heading 3',11)]:
         east_font(doc.styles[name],'宋体' if name=='Normal' else '黑体',size)
     normal=doc.styles['Normal'].paragraph_format
-    normal.line_spacing=1.35;normal.space_after=Pt(5)
+    normal.line_spacing=1.25;normal.space_after=Pt(4)
     normal.widow_control=True
     for name in ['Heading 1','Heading 2','Heading 3']:
         pf=doc.styles[name].paragraph_format;pf.keep_with_next=True
@@ -40,11 +40,6 @@ def build():
         if re.match(r'# (第\d章|参考文献|附录)',line):
             doc.add_paragraph(line[2:])
     doc.add_page_break()
-    image_sets={
-        '第3章':[('architecture.png','图3-1  检测、谱变化提示与模态定位流程')],
-        '第6章':[('roc_pr.png','图6-1  首个固定种子的 ROC 与 PR 曲线'),('ablation.png','图6-2  结构与功能消融'),
-                    ('warning.png','图6-3  真实测试序列的谱漂移与检测分数'),('localization.png','图6-4  条件与端到端 Top-k 定位命中率'),
-                    ('case_2.png','图6-5  固定 DDoS 案例时间线'),('case_3.png','图6-6  固定扫描案例时间线')]}
     def picture(filename,caption):
         path=Path('results/cic')/filename
         if not path.exists():return
@@ -52,14 +47,14 @@ def build():
         p.add_run().add_picture(str(path),width=Cm(15.2))
         p=doc.add_paragraph(caption);p.alignment=1;p.paragraph_format.space_after=Pt(10)
         for r in p.runs:r.font.size=Pt(9)
-    current=None;lines=text.splitlines();i=0;code=False;mermaid=False
-    def flush_images():
-        for key,items in image_sets.items():
-            if current and key in current:
-                for name,cap in items:picture(name,cap)
+    lines=text.splitlines();i=next(j for j,s in enumerate(lines) if s=='## 摘要');code=False;mermaid=False
     while i<len(lines):
         line=lines[i].strip();i+=1
         if not line:continue
+        image=re.fullmatch(r'!\[([^]]*)\]\(([^)]*)\)',line)
+        if image:
+            picture(Path(image[2]).name,image[1]);continue
+        if line.startswith('**图5-1'):continue
         if line.startswith('# ') and not re.match(r'# (第\d章|参考文献|附录)',line):continue
         if line.startswith('```mermaid'):
             mermaid=True;continue
@@ -74,7 +69,6 @@ def build():
         if match:
             level=len(match[1])-1
             if level==1:
-                flush_images();current=match[2]
                 if doc.paragraphs[-1].text:doc.add_page_break()
             doc.add_heading(match[2],level);continue
         if line.startswith('|'):
@@ -98,10 +92,12 @@ def build():
         line=re.sub(r'\[([^]]+)\]\([^)]*\)',r'\1',line).replace('**','').replace('`','')
         if not line:continue
         p=doc.add_paragraph(line)
+        if re.match(r'表\d+-\d+',line):
+            p.alignment=1;p.paragraph_format.keep_with_next=True
+            for r in p.runs:r.bold=True;r.font.size=Pt(10)
         if code:
             for r in p.runs:r.font.name='Consolas';r.font.size=Pt(9)
         elif not line.startswith(('- ','[','图','表')):p.paragraph_format.first_line_indent=Cm(.74)
-    flush_images()
     header=sec.header.paragraphs[0];header.text='成都大学　|　网络异常检测系统研究初稿';header.alignment=2
     footer=sec.footer.paragraphs[0];footer.alignment=1
     fld=OxmlElement('w:fldSimple');fld.set(qn('w:instr'),'PAGE');footer._p.append(fld)
