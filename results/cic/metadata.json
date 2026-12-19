@@ -1,0 +1,122 @@
+{
+  "config": {
+    "source": "cic_ids",
+    "root": "<CIC-IDS-2017 TrafficLabelling directory>",
+    "max_rows": 20000,
+    "seconds": 60,
+    "nodes": 96,
+    "device": "cuda",
+    "epochs": 50,
+    "seeds": [
+      42,
+      123,
+      456
+    ],
+    "quantile": 0.95,
+    "output": "outputs/cic"
+  },
+  "torch": "2.13.0+cu126",
+  "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "fit": 389,
+  "calibration": 94,
+  "test": 239,
+  "counts": {
+    "0": 198,
+    "2": 21,
+    "3": 20
+  },
+  "models": {
+    "42": {
+      "epochs": 50,
+      "device": "cuda:0",
+      "seed": 42,
+      "torch_version": "2.13.0+cu126",
+      "parameters": {
+        "full": 1880,
+        "lstm_ae": 296704,
+        "gnn_ae": 1624,
+        "no_graph": 1880,
+        "attention": 25664
+      },
+      "optimizer": "Adam",
+      "lr": 0.001,
+      "batch_size": 32,
+      "hidden": 32,
+      "latent": 16,
+      "lambda_koopman": 0.5,
+      "lstm_hidden": 64,
+      "seq_len": 5,
+      "iforest_trees": 100,
+      "ocsvm_nu": 0.05,
+      "ocsvm_gamma": "scale",
+      "dmd_rank": 16,
+      "nfit": 389,
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "modal_basis_condition": 20.020199702806057
+    },
+    "123": {
+      "epochs": 50,
+      "device": "cuda:0",
+      "seed": 123,
+      "torch_version": "2.13.0+cu126",
+      "parameters": {
+        "full": 1880,
+        "lstm_ae": 296704,
+        "gnn_ae": 1624,
+        "no_graph": 1880,
+        "attention": 25664
+      },
+      "optimizer": "Adam",
+      "lr": 0.001,
+      "batch_size": 32,
+      "hidden": 32,
+      "latent": 16,
+      "lambda_koopman": 0.5,
+      "lstm_hidden": 64,
+      "seq_len": 5,
+      "iforest_trees": 100,
+      "ocsvm_nu": 0.05,
+      "ocsvm_gamma": "scale",
+      "dmd_rank": 16,
+      "nfit": 389,
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "modal_basis_condition": 25.917744578966502
+    },
+    "456": {
+      "epochs": 50,
+      "device": "cuda:0",
+      "seed": 456,
+      "torch_version": "2.13.0+cu126",
+      "parameters": {
+        "full": 1880,
+        "lstm_ae": 296704,
+        "gnn_ae": 1624,
+        "no_graph": 1880,
+        "attention": 25664
+      },
+      "optimizer": "Adam",
+      "lr": 0.001,
+      "batch_size": 32,
+      "hidden": 32,
+      "latent": 16,
+      "lambda_koopman": 0.5,
+      "lstm_hidden": 64,
+      "seq_len": 5,
+      "iforest_trees": 100,
+      "ocsvm_nu": 0.05,
+      "ocsvm_gamma": "scale",
+      "dmd_rank": 16,
+      "nfit": 389,
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "modal_basis_condition": 26.90312067809003
+    }
+  },
+  "dependency_versions": {
+    "numpy": "2.5.1",
+    "pandas": "3.0.5",
+    "scikit-learn": "1.10.0",
+    "scipy": "1.18.0",
+    "matplotlib": "3.11.2",
+    "pyyaml": "6.0.3"
+  }
+}

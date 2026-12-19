@@ -1,0 +1,6 @@
+source: synthetic
+device: cpu
+epochs: 3
+seeds: [42]
+quantile: 0.95
+output: outputs/demo

@@ -1,0 +1,10 @@
+source: cic_ids
+root: 'E:\datasets\CIC-IDS-2017\TrafficLabelling'
+max_rows: 20000
+seconds: 60
+nodes: 96
+device: cuda
+epochs: 50
+seeds: [42, 123, 456]
+quantile: 0.95
+output: outputs/cic
