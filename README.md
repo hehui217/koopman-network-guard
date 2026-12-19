@@ -88,6 +88,10 @@ python scripts/verify_archive.py
 
 使用 `python scripts/build_documents.py` 重建 Word；使用 `python scripts/build_defense.py` 重建演示。当前约一万中文字符的初稿尚非五六万字学位定稿。
 
+## 后续诊断与未升级事项
+
+[V1 失效诊断及负结果](docs/diagnosis.md)记录了在既有周五测试上复用的多组对照：仅重构评分 F1 0.5865±0.0090，仍不构成已验证改进；随机打乱训练时间配对 F1 0.5749±0.0130，未变差；桶数增至 256、增加结构统计、多步演化约束及分数归一化都未改善综合表现。该轮结果属于探索性诊断，不进入论文主表、不宣称优化成功。无 IP 汇总量在 `results/diagnosis/`。
+
 ## 代码与协议
 
 | 模块 | 作用 |

@@ -66,7 +66,7 @@ def _finish(out, X, adj, ntrain, timestamps, labels, sources, candidates,
                 labels=labels, sources=sources, candidates=candidates, names=names)
 
 
-def prepare(root, out, max_rows=20000, seconds=60, nodes=96):
+def prepare(root, out, max_rows=20000, seconds=60, nodes=96, *, structure=False):
     """Read exactly three CIC files. No fallback or data-dependent node vocabulary."""
     if min(max_rows, seconds, nodes) < 1 or 86400 % seconds:
         raise ValueError('Positive limits and a window dividing 86400 seconds required')
@@ -97,6 +97,9 @@ def prepare(root, out, max_rows=20000, seconds=60, nodes=96):
     sources = [set() for _ in range(T)]
     active = [{} for _ in range(T)]
     flows = np.zeros(T, dtype=int)
+    if structure:
+        ports, peers = {}, {}
+        direction = np.zeros((T, nodes, 4))
 
     @lru_cache(maxsize=None)
     def bucket(ip):
@@ -107,6 +110,11 @@ def prepare(root, out, max_rows=20000, seconds=60, nodes=96):
             i = positions[t]
             a, b = bucket(r.src_ip), bucket(r.dst_ip)
             active[i].setdefault(a, set()).add(r.src_ip)
+            if structure:
+                ports.setdefault((i, a), set()).add(r.dst_port)
+                peers.setdefault((i, a), set()).add(r.dst_ip)
+                direction[i, a, 0] += 1
+                direction[i, b, 1] += 1
             flows[i] += 1
             if i < nfit:
                 adj[a, b] += 1
@@ -121,6 +129,10 @@ def prepare(root, out, max_rows=20000, seconds=60, nodes=96):
     X[:, :, 3:7] /= np.maximum(X[:, :, 7:], 0.5)
     X[:, :, :3] = np.log1p(X[:, :, :3])
     X[:, :, 7] = np.log1p(X[:, :, 7])
+    if structure:
+        for key in ports:
+            direction[key][2:] = len(ports[key]), len(peers[key])
+        X = np.concatenate((X, np.log1p(direction)), axis=-1)
     labels = np.array([min(v, key=lambda k: (-v[k], k)) if v else 0 for v in votes])
     candidates = [{k: sorted(ips) for k, ips in bins.items()} for bins in active]
     return _finish(out, X, adj, ntrain, timestamps, labels, sources, candidates,
