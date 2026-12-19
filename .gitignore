@@ -15,6 +15,11 @@ outputs/
 dist/
 build/
 
+# 临时下载与 GPU 环境（不进入仓库）
+.tmp/
+.whl_dl/
+.gpu_env/
+
 # OS
 .DS_Store
 Thumbs.db

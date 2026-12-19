@@ -5,8 +5,15 @@ data:
   source: cic_ids
   # 本地数据集路径（如已下载 CIC-IDS-2017 CSV，填写此处）
   local_csv_path: "E:\\datasets\\CIC-IDS-2017\\TrafficLabelling"
-  # 时间窗大小（秒），用于流量分片
-  window_seconds: 300
+  # 时间窗大小（秒），用于流量分片（300s 时 Friday 仅 ~19 窗，样本过少；120s ~47 窗，平衡样本量与时效性）
+  window_seconds: 120
+  # CIC-IDS-2017 子集白名单：Monday BENIGN 作为训练/标定正常段，Friday DDoS+PortScan 作为测试攻击段
+  csv_files:
+    - "Monday-WorkingHours"
+    - "Friday-WorkingHours-Afternoon-DDos"
+    - "Friday-WorkingHours-Afternoon-PortScan"
+  # 每文件最多读取的记录数（等间隔抽样），控制加载耗时与显存占用；None 为全量
+  max_rows: 20000
   # 合成数据参数
   synthetic:
     n_nodes: 20
@@ -23,7 +30,7 @@ model:
   # 输入特征维度（由数据自动推断，此处仅作文档）
   input_dim: 8
   # 是否使用图卷积（False 则退化为全连接编码器，更易跑通）
-  use_gcn: false
+  use_gcn: true
 
 train:
   epochs: 100
@@ -36,7 +43,8 @@ train:
   pred_steps: 5
   train_ratio: 0.7
   val_ratio: 0.15
-  device: auto   # auto / cpu / cuda
+  # 设备：auto / cpu / cuda（GPU 可用时优先 cuda，失败则回退 cpu 并如实报告）
+  device: cuda   # GPU 已验证：torch 2.13.0+cu126，RTX 3060 Laptop
 
 detect:
   # 异常阈值方式：quantile / 3sigma / fixed
@@ -44,6 +52,8 @@ detect:
   threshold_quantile: 0.95
   # Koopman 残差权重
   lambda_koopman: 0.5
+  # 归因主导模态数
+  attribution_top_k: 5
 
 output:
   dir: outputs

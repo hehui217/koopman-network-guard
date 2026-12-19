@@ -206,12 +206,26 @@ def graphs_to_node_feature_tensor(
         node_deg[node_deg == 0] = 1.0
         X[ti] = node_feat_sum / node_deg[:, None]
 
-    # 全局 Z-Score 标准化
-    mean = X.mean(axis=(0, 1), keepdims=True)
-    std = X.std(axis=(0, 1), keepdims=True) + 1e-8
-    X = (X - mean) / std
-
+    # 不在 builder 内做全局标准化，防止训练/测试切分前数据泄漏。
+    # 标准化由调用方在切分后、仅基于训练集统计量完成（见 run_demo.py 的 standardize_train_test）。
     return X
+
+
+def standardize_train_test(
+    X: np.ndarray,
+    n_train: int,
+) -> np.ndarray:
+    """用前 n_train 个时间窗（训练段）的统计量标准化整个张量，防止测试段信息泄漏。
+
+    X: (T, ..., F)，返回同形状的 float32 数组。
+    """
+    X = np.asarray(X, dtype=np.float32)
+    if n_train <= 0 or n_train > len(X):
+        raise ValueError(f"n_train={n_train} 超出范围 (T={len(X)})")
+    axes = tuple(range(X.ndim - 1))
+    mean = X[:n_train].mean(axis=axes, keepdims=True)
+    std = X[:n_train].std(axis=axes, keepdims=True) + 1e-8
+    return ((X - mean) / std).astype(np.float32)
 
 
 def build_adjacency_from_graphs(

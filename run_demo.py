@@ -54,6 +54,7 @@ from graph.builder import (
     graphs_to_feature_tensor,
     graphs_to_node_feature_tensor,
     build_adjacency_from_graphs,
+    standardize_train_test,
 )
 from koopman.deep_koopman import DeepKoopmanAE, KoopmanPredictor
 from koopman.trainer import train_deep_koopman
@@ -250,6 +251,8 @@ def run_single_experiment(
     records, meta = load_data(
         source=data_cfg.get("source", "synthetic"),
         local_csv_path=data_cfg.get("local_csv_path", ""),
+        csv_files=data_cfg.get("csv_files"),
+        max_rows=data_cfg.get("max_rows"),
         n_nodes=syn.get("n_nodes", 20) if data_cfg.get("source") == "synthetic" else None,
         n_timestamps=syn.get("n_timestamps", 500) if data_cfg.get("source") == "synthetic" else None,
         window_seconds=data_cfg.get("window_seconds", 300),
@@ -291,6 +294,10 @@ def run_single_experiment(
     if n_train + n_val > n_normal:
         n_val = max(1, n_normal - n_train)
 
+    # 标准化仅基于训练段统计量（切分后），防测试段信息泄漏
+    X_edge_std = standardize_train_test(X_edge_flat, n_train)
+    X_node_std = standardize_train_test(X_node, n_train)
+
     # 测试标签
     attack_window_indices = meta.get("attack_window_indices", {})
 
@@ -303,14 +310,14 @@ def run_single_experiment(
         device = device_cfg
 
     if use_gcn:
-        X_train = X_node[:n_train]
-        X_val = X_node[n_train:n_train + n_val]
-        X_test = X_node[n_train + n_val:]
+        X_train = X_node_std[:n_train]
+        X_val = X_node_std[n_train:n_train + n_val]
+        X_test = X_node_std[n_train + n_val:]
         input_dim = n_f
     else:
-        X_train = X_edge_flat[:n_train]
-        X_val = X_edge_flat[n_train:n_train + n_val]
-        X_test = X_edge_flat[n_train + n_val:]
+        X_train = X_edge_std[:n_train]
+        X_val = X_edge_std[n_train:n_train + n_val]
+        X_test = X_edge_std[n_train + n_val:]
         input_dim = n_e * n_f
 
     y_test = make_labels_from_attack_windows(
@@ -339,7 +346,7 @@ def run_single_experiment(
 
     # 5. 异常评分
     model.eval()
-    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    dev = torch.device(device)
     model.to(dev)
 
     with torch.no_grad():
@@ -505,6 +512,35 @@ def make_attack_type_labels(
     return y
 
 
+def _compile_cic_windows(
+    records: List,
+    meta: dict,
+    timestamps: List[float],
+    window_seconds: int,
+) -> dict:
+    """把 CIC 流量记录按时间窗汇总为：每窗的 weekday（多数）与该窗内各攻击标签的票数。
+
+    返回 {"days": List[str] 长度 T, "votes": {window_pos: {LABEL: count}}}。
+    """
+    win_index = {int(w): i for i, w in enumerate(timestamps)}
+    day_counts = [dict() for _ in timestamps]
+    votes = [dict() for _ in timestamps]
+    for r in records:
+        w = int(r.timestamp // window_seconds) * window_seconds
+        i = win_index.get(w)
+        if i is None:
+            continue
+        day = getattr(r, "weekday", "Unknown")
+        dc = day_counts[i]
+        dc[day] = dc.get(day, 0) + 1
+        lbl = getattr(r, "label", "BENIGN")
+        if lbl.upper() != "BENIGN":
+            v = votes[i]
+            v[lbl] = v.get(lbl, 0) + 1
+    days = [max(dc, key=dc.get) if dc else "Unknown" for dc in day_counts]
+    return {"days": days, "votes": {i: v for i, v in enumerate(votes) if v}}
+
+
 def run_attribution_experiment(
     cfg: dict,
     output_dir: str,
@@ -537,6 +573,8 @@ def run_attribution_experiment(
     records, meta = load_data(
         source=data_cfg.get("source", "synthetic"),
         local_csv_path=data_cfg.get("local_csv_path", ""),
+        csv_files=data_cfg.get("csv_files"),
+        max_rows=data_cfg.get("max_rows"),
         n_nodes=syn.get("n_nodes", 20) if data_cfg.get("source") == "synthetic" else None,
         n_timestamps=syn.get("n_timestamps", 500) if data_cfg.get("source") == "synthetic" else None,
         window_seconds=data_cfg.get("window_seconds", 300),
@@ -561,84 +599,85 @@ def run_attribution_experiment(
     device_cfg = train_cfg.get("device", "auto")
     if device_cfg == "auto":
         device = "cuda" if torch.cuda.is_available() else "cpu"
+    elif device_cfg == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("config 指定 device=cuda，但当前 torch.cuda.is_available()=False")
     else:
         device = device_cfg
 
     # ===== 3. 仅正常数据训练 =====
     is_cic = data_cfg.get("source") == "cic_ids"
+    n_normal = 0
+    train_indices = None
+    test_indices = None
+    window_labels = None
 
     if is_cic:
-        # CIC-IDS-2017 按星期切分：Monday–Thursday 正常窗口训练，Friday 攻击窗口测试
-        # records 带有 weekday 属性（由 fetch_cic_ids_2017 设置）
-        day_of = [getattr(r, "weekday", "Unknown") for r in records]
-        # 按时间窗聚合后，每个窗口对应 records 中的记录；这里按 graph 的时间顺序对齐 weekday
-        # 简化：用 timestamps 与 records 的时间戳匹配，确定每个窗口的 weekday
-        window_days = []
-        for ts in timestamps:
-            # 找最接近的 record 的 weekday
-            best_day = "Unknown"
-            best_diff = float("inf")
-            for r in records:
-                d = abs(r.timestamp - ts)
-                if d < best_diff:
-                    best_diff = d
-                    best_day = getattr(r, "weekday", "Unknown")
-            window_days.append(best_day)
+        # CIC-IDS-2017 子集协议：
+        #   Monday 全为 BENIGN → 训练/标定段（按 80/20 时间顺序切分：拟合段 + 正常验证段）
+        #   Friday DDoS / PortScan → 仅评估段；训练只使用 Monday
+        # 每个窗口的 weekday 与攻击投票在 fetch 阶段已写入 meta["window_info"]。
+        compiled = _compile_cic_windows(records, meta, timestamps, window_seconds)
+        window_days = compiled["days"]
+        window_votes = compiled["votes"]
+        atk_type_to_id = {"BOT": 1, "BOTNET": 1, "DDOS": 2, "PORTSCAN": 3}
 
-        train_mask = [d in ("Monday", "Tuesday", "Wednesday", "Thursday") for d in window_days]
-        test_mask = [d == "Friday" for d in window_days]
+        train_mask = np.array([d in ("Monday", "Tuesday", "Wednesday", "Thursday") for d in window_days])
+        test_mask = np.array([d == "Friday" for d in window_days])
 
-        X_train_all = X_node[train_mask]
-        X_test_all = X_node[test_mask]
+        train_indices = np.where(train_mask)[0]
+        test_indices = np.where(test_mask)[0]
+        if len(train_indices) < 10 or len(test_indices) < 5:
+            raise RuntimeError(f"CIC 子集窗口太少: train={len(train_indices)}, test={len(test_indices)}")
 
-        # 训练集只保留正常（BENIGN）窗口：label 为 BENIGN 的流量所在窗口
-        # 合成数据中正常窗口在前，CIC 中 weekday 为 Mon-Thu 且无攻击标签的窗口为正常
-        # 这里保守起见：Mon-Thu 的窗口全部作为训练（其中绝大多数为正常，周二有少量 Patator）
-        # 攻击窗口的比例极低，对 Koopman 拟合影响可忽略；如需更严格可过滤 label
-        X_train = X_train_all
-        X_test = X_test_all
-
-        # 测试集攻击类型标签：按 Friday 的攻击窗口索引映射
-        # Friday 攻击窗口：从 test_mask 中找到 Friday 的位置
-        friday_positions = [i for i, d in enumerate(window_days) if d == "Friday"]
-        # meta 中没有 attack_window_indices（合并后丢失），从 records 的 label 推断
-        # 攻击记录的 timestamp 对应的窗口位置
-        attack_window_indices = {}
-        for r in records:
-            day = getattr(r, "weekday", "Unknown")
-            if day != "Friday":
-                continue
-            lbl = None
-            # 从 FlowRecord 没有 label 字段，需从 meta 的 attack_types_by_day 推断
-            # 这里保守：Friday 的所有窗口都标记为攻击类型（DDoS/Botnet/PortScan）
-            # 更精确的标签需结合原始 CSV 的 Label 列，后续可细化
-            pass
-        # 简化：Friday 窗口按 attack_window_indices 为空（全标记为未知攻击，后续按审计标签）
-        # 为支持归因评估，这里按 Friday 窗口均设为攻击（1），正常窗口设为 0
-        # 需更精确的标签时，可从原始 CSV Label 列按时间窗聚合
-        y_test = np.zeros(len(X_test), dtype=int)
-        # 注：CIC-IDS-2017 Friday 窗口中，Botnet/DDoS/PortScan 时间段已知，
-        # 这里先全部标记为攻击类型（后续可按实际标签细化）
-        y_test[:] = 1  # 占位：Friday 全窗口视为攻击评估集
-
+        window_labels = np.zeros(T, dtype=int)
+        for pos in test_indices:
+            votes = window_votes.get(pos, {})
+            if votes:
+                # 选票最多的已知攻击类型
+                best = max(votes.items(), key=lambda kv: kv[1])[0]
+                window_labels[pos] = atk_type_to_id.get(best, 0)
     else:
         # 合成数据中正常窗口在前 normal_ratio 部分，攻击在之后
         normal_ratio = syn.get("normal_ratio", 0.8) if data_cfg.get("source") == "synthetic" else 1.0
         n_normal = int(T * normal_ratio)
+        train_indices = np.arange(n_normal)
+        test_indices = np.arange(n_normal, T)
+        y_test = make_attack_type_labels(len(test_indices), meta.get("attack_window_indices", {}), offset=n_normal)
+        window_labels = np.zeros(T, dtype=int)
+        window_labels[n_normal:n_normal + len(y_test)] = y_test
 
-        X_train = X_node[:n_normal]
-        X_test = X_node[n_normal:]
+    # 标准化：仅用训练段统计量（切分后），防止测试段信息泄漏
+    # CIC：Monday 窗口从 0 开始连续；合成：正常窗口也从 0 开始连续
+    X_all_std = standardize_train_test(X_node, int(train_indices[0]) + len(train_indices))
+    X_train_all = X_all_std[train_indices]
 
-        # 测试集攻击类型标签（仅用于评估）
-        attack_window_indices = meta.get("attack_window_indices", {})
-        y_test = make_attack_type_labels(len(X_test), attack_window_indices, offset=n_normal)
+    # 分支后取各自的 X_test（统一用标准化后的张量）
+    if is_cic:
+        X_test = X_all_std[test_indices]
+        y_test = window_labels[test_indices]
+    else:
+        X_test = X_all_std[test_indices]
+
+    # CIC：训练段前 80% 拟合，后 20% 作为正常验证窗（用于 refit 标定）
+    n_fit = int(len(train_indices) * 0.8)
+    if is_cic:
+        fit_indices = train_indices[:n_fit]
+        val_indices = train_indices[n_fit:]
+        X_fit = X_all_std[fit_indices]
+        X_val = X_all_std[val_indices]
+        y_val = window_labels[val_indices]
+    else:
+        X_fit = X_train_all
+        X_val = None
+        y_val = None
+        n_fit = len(train_indices)
 
     # 训练 DeepKoopman（仅正常数据）
     model, history = train_deep_koopman(
-        X_train=X_train,
-        X_val=None,  # 归因实验不从攻击数据中选验证，避免标签泄漏
+        X_train=X_fit,
+        X_val=X_val,  # CIC：Monday 后 20% 作为早停验证（全正常）；合成：不用验证
         adj_train=adj if use_gcn else None,
-        adj_val=None,
+        adj_val=adj if (use_gcn and X_val is not None) else None,
         hidden_dim=model_cfg.get("hidden_dim", 64),
         koopman_dim=model_cfg.get("koopman_dim", 32),
         n_nodes=n_nodes if use_gcn else None,
@@ -660,8 +699,8 @@ def run_attribution_experiment(
     model.to(dev)
 
     with torch.no_grad():
-        X_test_tensor = torch.tensor(X_test, dtype=torch.float32).to(dev)
         adj_t = torch.tensor(adj, dtype=torch.float32).to(dev) if use_gcn else None
+        X_test_tensor = torch.tensor(X_test, dtype=torch.float32).to(dev)
         z_test = model.encode(X_test_tensor, adj_t).cpu().numpy()  # (T_test, N, D)
         recon_errors = model.reconstruct_error(X_test_tensor, adj_t).cpu().numpy()
 
@@ -672,7 +711,7 @@ def run_attribution_experiment(
         koopman_residuals = torch.sum((torch.tensor(z_t1, dtype=torch.float32).to(dev) - z_pred) ** 2, dim=(1, 2)).cpu().numpy()
         koopman_residuals = np.concatenate([np.zeros(1, dtype=np.float64), koopman_residuals])
 
-    top_k = 5
+    top_k = int(detect_cfg.get("attribution_top_k", 5))
     scorer = ModalAttributionScorer(model, device=device, top_k=top_k)
     X_attr, y_attr, feature_names = scorer.extract_features(
         X=X_test,
@@ -705,9 +744,9 @@ def run_attribution_experiment(
     # 仅残差特征：每个窗口 [重构误差, Koopman 残差]
     X_residual = np.column_stack([recon_errors, koopman_residuals])
 
-    # DMD 特征：用 DMD 在训练集（正常数据）上 fit，测试集重构误差
-    dmd = DMD(rank=min(16, X_train.size // 2))
-    dmd.fit(X_train.reshape(len(X_train), -1))
+    # DMD 特征：用 DMD 在训练拟合段（正常数据）上 fit，测试集重构误差
+    dmd = DMD(rank=min(16, X_fit.size // 2))
+    dmd.fit(X_fit.reshape(len(X_fit), -1))
     X_flat_test = X_test.reshape(len(X_test), -1)
     dmd_err = np.zeros(len(X_test))
     for i in range(len(X_test)):
@@ -755,12 +794,23 @@ def run_attribution_experiment(
         "config": cfg,
         "attribution_report": report,
         "baseline_comparison": comp,
-        "n_normal": n_normal,
+        "n_windows_total": int(T),
+        "n_train_windows": int(len(train_indices)),
+        "n_fit_windows": int(n_fit),
+        "n_val_windows": int(len(train_indices) - n_fit),
         "n_test": len(X_test),
+        "n_normal": int(len(train_indices)) if is_cic else n_normal,
         "n_nodes": n_nodes,
         "use_gcn": use_gcn,
+        "device": device,
         "feature_names": feature_names,
         "class_sizes": report["class_sizes"],
+        "loaded_paths": [os.path.basename(p) for p in meta.get("loaded_paths", [])],
+        "subset": meta.get("subset"),
+        "day_meta": meta.get("day_meta"),
+        "test_window_indices": [int(i) for i in test_indices],
+        "test_window_labels": [int(v) for v in y_test],
+        "test_window_timestamps": [float(timestamps[i]) for i in test_indices],
     }
     exp_path = os.path.join(exp_dir, "exp_attribution.json")
     with open(exp_path, "w", encoding="utf-8") as f:
@@ -806,6 +856,10 @@ def _attribution_core(
     normal_ratio = 0.8
     n_normal = int(T * normal_ratio)
 
+    # 标准化仅基于训练段统计量（防测试段信息泄漏）
+    X_edge_std = standardize_train_test(X_edge_flat, n_normal)
+    X_node_std = standardize_train_test(X_node, n_normal)
+
     attack_window_indices = meta.get("attack_window_indices", {})
     y_test = make_attack_type_labels(len(X_node) - n_normal, attack_window_indices, offset=n_normal)
 
@@ -816,11 +870,11 @@ def _attribution_core(
         device = device_cfg
 
     if use_gcn:
-        X_train = X_node[:n_normal]
-        X_test = X_node[n_normal:]
+        X_train = X_node_std[:n_normal]
+        X_test = X_node_std[n_normal:]
     else:
-        X_train = X_edge_flat[:n_normal]
-        X_test = X_edge_flat[n_normal:]
+        X_train = X_edge_std[:n_normal]
+        X_test = X_edge_std[n_normal:]
 
     # 仅正常数据训练
     model, history = train_deep_koopman(
