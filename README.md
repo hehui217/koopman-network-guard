@@ -75,7 +75,18 @@ Linux/bash 可使用 `bash scripts/run_all.sh --root /path/to/TrafficLabelling`�
 
 ```powershell
 python -m unittest discover -s tests
+python scripts/verify_archive.py
 ```
+
+其中 `verify_archive.py` 不需要原始数据，直接核对已发布文件哈希与表内指标；它不代替真实数据重新训练。
+
+## 研究文稿与答辩材料
+
+- [六章研究初稿 Word](deliverables/硕士论文研究初稿_何辉.docx)、[23页 PDF](deliverables/硕士论文研究初稿_何辉.pdf)：8表7图，图随正文放置，图片边界检查通过，尚未逐页视觉复核。
+- [14页离线答辩演示](deliverables/答辩演示_何辉.html)：自包含图表，浏览器打开，左右键翻页，N键切换讲者提示；HTML 格式，不是 PPTX。
+- [答辩讲稿与问答](docs/defense.md)、[研究阶段验收边界](docs/acceptance.md)。
+
+使用 `python scripts/build_documents.py` 重建 Word；使用 `python scripts/build_defense.py` 重建演示。当前约一万中文字符的初稿尚非五六万字学位定稿。
 
 ## 代码与协议
 
