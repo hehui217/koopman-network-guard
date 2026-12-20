@@ -10,6 +10,9 @@ venv/
 
 # Outputs / build artifacts
 outputs/
+# Regenerable intermediate per-node reconstructions / prepared subsets for bucket sensitivity
+results/bucket_sensitivity/data/
+results/bucket_sensitivity/*.npz
 *.log
 *.egg-info/
 dist/

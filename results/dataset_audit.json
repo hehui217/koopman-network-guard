@@ -1,0 +1,261 @@
+{
+  "root": "E:\\datasets\\CIC-IDS-2017\\TrafficLabelling",
+  "nodes": 96,
+  "max_rows": 20000,
+  "files": [
+    {
+      "file": "Monday-WorkingHours.pcap_ISCX.csv",
+      "sha256": "96f26aea87d513073769b48ce204c2921791149e1c6225f7db65a3fed7973820",
+      "bytes": 268649908,
+      "rows": 529918,
+      "columns_total": 85,
+      "timestamp_min": "2017-07-03 01:00:01",
+      "timestamp_max": "2017-07-03 12:59:58",
+      "timestamp_unparsed": 0,
+      "seconds_precision": 522220,
+      "distinct_minute_values": 487,
+      "timestamp_first": "2017-07-03 08:55:58",
+      "timestamp_last": "2017-07-03 10:34:39",
+      "n_decrease": 208847,
+      "n_non_monotonic": 208847,
+      "n_duplicate_rows": 3486,
+      "labels": {
+        "BENIGN": 529918
+      },
+      "labels_lower_raw": [
+        "B"
+      ],
+      "missing": {
+        "Protocol": 0,
+        "Flow Duration": 0,
+        "Total Fwd Packets": 0,
+        "Total Backward Packets": 0,
+        "Total Length of Fwd Packets": 0,
+        "Total Length of Bwd Packets": 0,
+        "Destination Port": 0
+      },
+      "negative": {
+        "Protocol": 0,
+        "Flow Duration": 15,
+        "Total Fwd Packets": 0,
+        "Total Backward Packets": 0,
+        "Total Length of Fwd Packets": 0,
+        "Total Length of Bwd Packets": 0,
+        "Destination Port": 0
+      },
+      "infinite": {
+        "Protocol": 0,
+        "Flow Duration": 0,
+        "Total Fwd Packets": 0,
+        "Total Backward Packets": 0,
+        "Total Length of Fwd Packets": 0,
+        "Total Length of Bwd Packets": 0,
+        "Destination Port": 0
+      },
+      "hours_raw": {
+        "1": 57600,
+        "2": 48567,
+        "3": 48916,
+        "4": 65875,
+        "5": 1841,
+        "8": 809,
+        "9": 74418,
+        "10": 85079,
+        "11": 88872,
+        "12": 57941
+      },
+      "n_unique_src": 8239,
+      "n_unique_dst": 9698,
+      "attack_src_unique": [],
+      "attack_flow_counts": {},
+      "sample": {
+        "rows": 20000,
+        "attack_flows": 0,
+        "labels": {
+          "BENIGN": 20000
+        },
+        "first": "2017-07-03 08:55:58",
+        "last": "2017-07-03 10:34:39",
+        "seconds_precision": 19735
+      },
+      "raw_row_order_is_chronological": false,
+      "sample_time_inversions": 8511,
+      "sampled_active_sources_mean": 13.04517453798768,
+      "sampled_active_buckets_mean": 11.806981519507186,
+      "sampled_collision_window_share": 0.7002053388090349,
+      "sampled_collision_extra_ips_mean": 1.2381930184804928,
+      "sampled_collision_extra_ips_max": 13,
+      "expected_day": "2017-07-03",
+      "force_12h_shift": true
+    },
+    {
+      "file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+      "sha256": "1f779b4f0d78f9225554c4de53b5a2c07912b60dcd136ee4c5c1d0d2496b7cc4",
+      "bytes": 96101069,
+      "rows": 225745,
+      "columns_total": 85,
+      "timestamp_min": "2017-07-07 03:30:00",
+      "timestamp_max": "2017-07-07 05:02:00",
+      "timestamp_unparsed": 0,
+      "seconds_precision": 0,
+      "distinct_minute_values": 93,
+      "timestamp_first": "2017-07-07 03:30:00",
+      "timestamp_last": "2017-07-07 05:02:00",
+      "n_decrease": 0,
+      "n_non_monotonic": 0,
+      "n_duplicate_rows": 2422,
+      "labels": {
+        "DDOS": 128027,
+        "BENIGN": 97718
+      },
+      "labels_lower_raw": [
+        "B",
+        "D"
+      ],
+      "missing": {
+        "Protocol": 0,
+        "Flow Duration": 0,
+        "Total Fwd Packets": 0,
+        "Total Backward Packets": 0,
+        "Total Length of Fwd Packets": 0,
+        "Total Length of Bwd Packets": 0,
+        "Destination Port": 0
+      },
+      "negative": {
+        "Protocol": 0,
+        "Flow Duration": 2,
+        "Total Fwd Packets": 0,
+        "Total Backward Packets": 0,
+        "Total Length of Fwd Packets": 0,
+        "Total Length of Bwd Packets": 0,
+        "Destination Port": 0
+      },
+      "infinite": {
+        "Protocol": 0,
+        "Flow Duration": 0,
+        "Total Fwd Packets": 0,
+        "Total Backward Packets": 0,
+        "Total Length of Fwd Packets": 0,
+        "Total Length of Bwd Packets": 0,
+        "Destination Port": 0
+      },
+      "hours_raw": {
+        "3": 52500,
+        "4": 171693,
+        "5": 1552
+      },
+      "n_unique_src": 2067,
+      "n_unique_dst": 2554,
+      "attack_src_unique": [
+        "172.16.0.1",
+        "192.168.10.50"
+      ],
+      "attack_flow_counts": {
+        "DDOS": 128027
+      },
+      "sample": {
+        "rows": 20000,
+        "attack_flows": 11343,
+        "labels": {
+          "DDOS": 11343,
+          "BENIGN": 8657
+        },
+        "first": "2017-07-07 03:30:00",
+        "last": "2017-07-07 05:02:00",
+        "seconds_precision": 0
+      },
+      "raw_row_order_is_chronological": true,
+      "sampled_active_sources_mean": 16.49462365591398,
+      "sampled_active_buckets_mean": 14.688172043010752,
+      "sampled_collision_window_share": 0.8494623655913979,
+      "sampled_collision_extra_ips_mean": 1.8064516129032258,
+      "sampled_collision_extra_ips_max": 8,
+      "expected_day": "2017-07-07",
+      "force_12h_shift": false
+    },
+    {
+      "file": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+      "sha256": "7e2ddaa80a5849ba629463296b6128436c161b4a32e8034bb5beae06b0c45e08",
+      "bytes": 101874777,
+      "rows": 286467,
+      "columns_total": 85,
+      "timestamp_min": "2017-07-07 01:00:00",
+      "timestamp_max": "2017-07-07 03:29:00",
+      "timestamp_unparsed": 0,
+      "seconds_precision": 0,
+      "distinct_minute_values": 150,
+      "timestamp_first": "2017-07-07 01:00:00",
+      "timestamp_last": "2017-07-07 03:29:00",
+      "n_decrease": 0,
+      "n_non_monotonic": 0,
+      "n_duplicate_rows": 40606,
+      "labels": {
+        "PORTSCAN": 158930,
+        "BENIGN": 127537
+      },
+      "labels_lower_raw": [
+        "B",
+        "P"
+      ],
+      "missing": {
+        "Protocol": 0,
+        "Flow Duration": 0,
+        "Total Fwd Packets": 0,
+        "Total Backward Packets": 0,
+        "Total Length of Fwd Packets": 0,
+        "Total Length of Bwd Packets": 0,
+        "Destination Port": 0
+      },
+      "negative": {
+        "Protocol": 0,
+        "Flow Duration": 36,
+        "Total Fwd Packets": 0,
+        "Total Backward Packets": 0,
+        "Total Length of Fwd Packets": 0,
+        "Total Length of Bwd Packets": 0,
+        "Destination Port": 0
+      },
+      "infinite": {
+        "Protocol": 0,
+        "Flow Duration": 0,
+        "Total Fwd Packets": 0,
+        "Total Backward Packets": 0,
+        "Total Length of Fwd Packets": 0,
+        "Total Length of Bwd Packets": 0,
+        "Destination Port": 0
+      },
+      "hours_raw": {
+        "1": 43037,
+        "2": 191591,
+        "3": 51839
+      },
+      "n_unique_src": 3667,
+      "n_unique_dst": 4401,
+      "attack_src_unique": [
+        "172.16.0.1"
+      ],
+      "attack_flow_counts": {
+        "PORTSCAN": 158930
+      },
+      "sample": {
+        "rows": 20000,
+        "attack_flows": 11093,
+        "labels": {
+          "PORTSCAN": 11093,
+          "BENIGN": 8907
+        },
+        "first": "2017-07-07 01:00:00",
+        "last": "2017-07-07 03:29:00",
+        "seconds_precision": 0
+      },
+      "raw_row_order_is_chronological": true,
+      "sampled_active_sources_mean": 15.58,
+      "sampled_active_buckets_mean": 13.973333333333333,
+      "sampled_collision_window_share": 0.76,
+      "sampled_collision_extra_ips_mean": 1.6066666666666667,
+      "sampled_collision_extra_ips_max": 8,
+      "expected_day": "2017-07-07",
+      "force_12h_shift": false
+    }
+  ]
+}

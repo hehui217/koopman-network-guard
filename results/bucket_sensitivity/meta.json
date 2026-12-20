@@ -1,0 +1,20 @@
+{
+  "seeds": [
+    42,
+    123,
+    456
+  ],
+  "nodes": [
+    32,
+    64,
+    96,
+    128,
+    256
+  ],
+  "target_fpr": 0.01,
+  "epochs": 50,
+  "max_rows": 20000,
+  "seconds": 60,
+  "split": "fit=389, calibration=94 benign windows (fit+4..train-1), test=239 windows (train+4..)",
+  "note": "Exploratory: same frozen CIC-IDS-2017 subset, test segment previously inspected."
+}

@@ -94,6 +94,20 @@ python scripts/verify_archive.py
 
 [漂移控制探索](docs/drift_control.md)进一步检验了重构残差马氏归一化与因果动态阈值。五种子探索中，逐节点残差收缩马氏评分把静态 F1 提高到约 0.67（含 K 编码器 0.6777、去 K 编码器 0.6698；原始联合分数 0.5716），收益主要来自残差统计归一化，未证明 Koopman 必要性；慢速动态阈值 α=0.0025 的平均 F1 0.7921、FPR 4.75%，但前期误报约 9.09%，α 来自重用测试的追加网格；局部谱半径触发未增加收益且损失召回。**这些是新测试前的探索性信号，仍使用已重用周五测试，不能替代独立验证，也未替换论文主结果或答辩主张。** 无 IP 汇总量在 `results/drift_control/`。核验入口 `python scripts/check_drift_control.py`。
 
+## 路线 A（用户 2026-12-20 选定）：马氏归一化重构残差 + GPD 尾部校准
+
+路线决定与完整状态见 [优化路线与执行状态](docs/optimization_route.md)。主线候选为：逐节点重构能量 → `log1p` → Ledoit-Wolf 收缩协方差（仅拟合段）→ 平方马氏距离 → 良性校准段上尾 GPD 拟合 → 按目标 FPR 反解阈值；Koopman 演化项降级为附录对照。以下均为同一 CIC-IDS-2017 数据上的**事后探索**（测试段此前已查看，存在选择偏差），不是密封验证，未改写冻结主表与论文正文：
+
+| 探索 | 关键结果 | 文档 / 入口 |
+|---|---|---|
+| EVT/GPD 阈值校准（5 种子） | 马氏分数 GPD@1%：F1 0.8513±0.0147、FPR 1.11%±0.66%、Recall 78.05%；同分数 P95 仅 F1 0.6777 | [evt_calibration.md](docs/evt_calibration.md) / `evt_calibration.py`、`scripts/check_evt_calibration.py` |
+| 马氏设计消融（810 观测） | 完整马氏 > 对角 > 欧氏；缩放估计器差别小；GPD 收益集中在马氏系距离（完整马氏 89/90、对角 90/90 配对胜 P95）；含 K 0.8513 vs 去 K 0.8175，配对 p=0.071 不显著 | [maha_ablation.md](docs/maha_ablation.md) / `maha_ablation.py` |
+| 桶数敏感性（32–256，重训） | GPD@1% F1 0.826–0.856、FPR 0.0%–2.0%，不敏感；经验 P95 FPR 12%–18%；N=96 复现缓存逐元素差 0.0 | [bucket_sensitivity.md](docs/bucket_sensitivity.md) / `bucket_sensitivity.py` |
+| 预注册草案（未生效） | H1：新数据 5 种子均值 F1≥0.65 且 FPR≤5%；主数据 UNSW-NB15 未到位 | [preregistration.md](docs/preregistration.md) |
+| 原始数据审计 | 周一原始 CSV 行序非时间顺序，旧等距抽样按行号而非按时间；周五仅分钟精度；负持续时间、重复行、哈希碰撞统计 | [dataset_card.md](docs/dataset_card.md) / `scripts/check_dataset.py`、`results/dataset_audit.json` |
+
+复现探索（RTX 3060）：`$env:PYTHONPATH='.gpu_env'; python maha_ablation.py; python bucket_sensitivity.py; python evt_calibration.py`；审计 `python scripts/check_dataset.py`。新数据到位后按预注册流程先 `prereg:` commit 再一次性密封评估。
+
 ## 代码与协议
 
 | 模块 | 作用 |

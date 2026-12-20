@@ -1,0 +1,42 @@
+{
+  "seeds": [
+    42,
+    123,
+    456,
+    789,
+    1024
+  ],
+  "fit": 389,
+  "calibration": "fit+4..train-1",
+  "test": "train+4..end",
+  "transforms": [
+    "log1p",
+    "none",
+    "sqrt"
+  ],
+  "estimators": [
+    "lw",
+    "oas",
+    "mle"
+  ],
+  "distances": [
+    "mahalanobis",
+    "diagonal",
+    "euclidean"
+  ],
+  "thresholds": [
+    [
+      "p95",
+      null
+    ],
+    [
+      "gpd",
+      0.01
+    ],
+    [
+      "gpd",
+      0.05
+    ]
+  ],
+  "note": "Exploratory ablation on the frozen V1 split; test segment previously inspected."
+}
