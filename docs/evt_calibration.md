@@ -45,7 +45,7 @@
 ```powershell
 python evt_calibration.py
 python scripts/check_evt_calibration.py
-python -m unittest discover -s tests   # 21 项
+python -m unittest discover -s tests   # 17 项
 ```
 
 `study.py` 新增可选配置 `evt_threshold: true`、`evt_fpr: 0.01`，启用时在同一运行内追加 `*:evt` 对照指标；默认关闭，不改变冻结主表。

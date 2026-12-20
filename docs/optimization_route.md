@@ -14,7 +14,7 @@
 
 ### P0 阈值校准：EVT/GPD 尾部建模
 - `evaluate/study_metrics.py`：新增 `gpd_fit_excesses`、`gpd_threshold_from_fpr`、`evt_threshold`（仅良性校准分数，PWM 初始化 + 联合极大似然，已与 `scipy.stats.genpareto.fit` 对上）。
-- 单元测试：`tests/test_drift_control.py` 增 3 项（指数极限、目标 FPR 单调、良性契约），全仓 **20 项测试通过**。
+- 单元测试：`tests/test_drift_control.py` 增 3 项（指数极限、目标 FPR 单调、良性契约），全仓 **17 项测试通过**。
 - `study.py`：可选 `evt_threshold: true` / `evt_fpr: 0.01`，默认关闭，不改变冻结主表。
 - 探索实验 `evt_calibration.py` → `results/evt_calibration/`；独立核验 `scripts/check_evt_calibration.py` 通过 120 个工作点。
 - 结论见 `docs/evt_calibration.md`：马氏分数 GPD 在目标 FPR=1% 时 **F1 0.8513±0.0147、FPR 1.11%±0.66%、Recall 78.05%**；但属事后探索，cal 段仅 94 窗，尾部样本 n≈10，必须在新数据上密封验证。
