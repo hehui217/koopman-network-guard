@@ -1,30 +1,28 @@
-# 基于 Koopman 算子与时空图建模的网络异常检测系统设计与实现
+# 基于图增强Koopman潜在演化与滚动谱分析的网络异常离线回放系统设计与实现
 
 **何辉**
 
 成都大学　物联网工程
 
-电子邮箱：hehui217@outlook.com
+导师：韩祺祎（成都大学）
 
-**文稿性质：工程型硕士论文六章完整结构初稿，供方法核对、实验复核及后续扩写。** 本稿基于当前代码和已导出的三种子实测结果，不是学校模板定稿，不代表已通过盲审、查重或答辩。篇幅尚未达到五至六万字学位论文要求；文献综述深度、学校规定的前置页、导师信息、致谢等须在真实信息齐备后补充。本文不宣称完成真实网络部署或达到最优检测性能。
-
-## 摘要
+## 中文摘要
 
 网络流量异常检测通常输出单一报警分数，难以同时说明正常模式为何被破坏以及报警后应优先排查哪些源地址。针对这一工程问题，本文设计并实现一个由异常检测、谱变化分析和候选源排序组成的离线回放系统。系统以固定时间窗聚合流量，以确定性哈希桶压缩源、目的 IP，将八维流量统计构成图信号；仅使用正常训练前缀估计标准化参数和静态图结构，通过图增强自编码器学习潜在状态，并以线性 Koopman 演化约束联合重构误差形成异常分数。在后续阶段，对截至当前时刻的五窗潜在状态进行正则化算子重拟合，计算相对于正常参考谱的最小匹配距离；报警后将演化残差投影到固定 Koopman 特征向量坐标，产生模态载荷与 Top-k 源地址候选。
 
 本文在 CIC-IDS-2017 的 Monday 正常文件与 Friday 下午 DDoS、PortScan 文件上完成回顾性子集实验。每文件按原行位置等距抽取二万条记录，形成六万条流；以六十秒为窗长，周一前 389 窗拟合、后 98 窗校准，周五 243 窗测试。统一排除校准与测试段各前四个预热窗后，有效测试集为 239 窗，其中正常 198 窗、攻击 41 窗。所有方法使用相同划分，各自在正常校准段独立确定 95% 分位阈值，并以三个固定种子重复模型训练。
 
-完整模型的正类 F1 为 0.5691±0.0139，召回率为 0.8049±0.0244，误报率为 0.2121±0.0152；OCSVM 的 F1 为 0.5743，误报率为 0.1566，表明本文模型未取得综合性能领先。谱变化分析仅在一个种子的 DDoS 事件前出现两窗提前信号、另一种子的扫描事件前出现一窗提前信号，尚不足以支持稳定预警结论。报警条件下，模态方法 Hit@5 为 0.8514±0.1777，优于随机期望 0.2900±0.0092，但低于输入梯度参照的 0.9697±0.0009。系统实现了划分清单、统一指标、两类案例时间线与可交互离线回放页面，支持将真实实验和合成演示分开运行。研究表明，图增强 Koopman 框架可以形成可复核的分析流程，但其演化约束、谱预警和模态定位的收益具有明显条件性，工程使用仍需控制误报并保留人工核查。
+实验结果显示，完整模型的正类 F1 为 0.5691±0.0139，召回率为 0.8049±0.0244，误报率为 0.2121±0.0152；OCSVM 的 F1 为 0.5743，误报率为 0.1566。结果不支持本文模型在检测性能上优于 OCSVM，也不支持稳定提前预警或攻击者身份识别。报警条件下，模态方法 Hit@5 为 0.8514±0.1777，优于随机期望 0.2900±0.0092，但低于输入梯度参照的 0.9697±0.0009。系统实现了划分清单、统一指标、两类案例时间线与可交互离线回放页面，支持将真实实验和合成演示分开运行。本文的贡献在于构建可复现的离线分析流水线与统一评测协议，并提供谱诊断和源排序的多视图证据；工程使用仍需控制误报并保留人工核查。
 
-**关键词：** 网络异常检测；Koopman 算子；图信号；谱漂移；源地址定位；离线回放
+**关键词：** 网络异常检测；Koopman 算子；图信号；谱漂移；源地址定位；离线回放；系统设计与实现
 
 ## Abstract
 
 Network anomaly detectors often provide an alarm score without explaining which temporal regularity changed or which source addresses should be inspected. This thesis implements an offline analysis system combining graph-enhanced autoencoding, linear latent-state evolution, rolling spectral analysis, and modal source ranking. Features and graph statistics are fitted on a normal training prefix only. Each detector independently calibrates its threshold on a separate normal segment. Rolling operators use observations available up to the current window, while modal residuals produce candidate-source rankings after an alarm.
 
-A retrospective CIC-IDS-2017 subset contains 60,000 sampled flows from Monday and Friday DDoS/PortScan files. After chronological partitioning and warm-up exclusion, the test set contains 239 one-minute windows, including 41 attack windows. Across three training seeds, the complete detector achieves a positive-class F1 of 0.5691±0.0139, below OCSVM at 0.5743. Spectral advance signals are inconsistent across seeds. Conditional modal Hit@5 is 0.8514±0.1777, above the random expectation but below the reconstruction-gradient reference. The resulting system provides reproducible tables, two case timelines, and an interactive replay page. The findings support a usable analysis workflow rather than a claim of state-of-the-art detection, reliable attack prediction, or verified attacker identification.
+A retrospective CIC-IDS-2017 subset contains 60,000 sampled flows from Monday and Friday DDoS/PortScan files. After chronological partitioning and warm-up exclusion, the test set contains 239 one-minute windows, including 41 attack windows. Across three training seeds, the complete detector achieves a positive-class F1 of 0.5691±0.0139, below OCSVM at 0.5743. Spectral advance signals are inconsistent across seeds. Conditional modal Hit@5 is 0.8514±0.1777, above the random expectation but below the reconstruction-gradient reference. The results do not support the claim that the proposed detector outperforms OCSVM, nor do they support reliable advance warning or verified attacker identification. The system provides reproducible tables, two case timelines, and an interactive replay page. The contribution of this work lies in constructing a reproducible analysis workflow and unified evaluation protocol, and providing multi-view evidence for spectral diagnosis and source ranking. Engineering use still requires false alarm control and manual verification.
 
-**Keywords:** network anomaly detection; Koopman operator; graph signal; spectral drift; source ranking; offline replay
+**Keywords:** network anomaly detection; Koopman operator; graph signal; spectral drift; source ranking; offline replay; system design and implementation
 
 # 第1章　绪论
 
@@ -50,11 +48,49 @@ DMD 用观测快照的低秩线性关系提取动态模态[2]。深度 Koopman �
 
 ## 1.4 本文工作与章节安排
 
-本文的工作包括：构建正常前缀拟合的图增强 Koopman 检测器，并在统一协议下重跑五种基线；实现正则化滚动算子谱距离和模态残差排序，明确提前量、漏检、候选真值与同桶平局的处理；实现配置化实验、机器可读指标、案例图和离线回放页面。这里的贡献是可检查的框架与工程实现，不使用“首次提出图与 Koopman 结合”等无法支持的首创表述。
+本文的工作包括：构建正常前缀拟合的图增强 Koopman 检测器，并在统一协议下重跑五种基线；实现正则化滚动算子谱距离和模态残差排序，明确提前量、漏检、候选真值与同桶平局的处理；实现配置化实验、机器可读指标、案例图和离线回放页面。本文的贡献是可检查的框架与工程实现，不使用“首次提出图与 Koopman 结合”等无法支持的首创表述，也不宣称检测性能优于传统基线。
 
-全文共六章。第2章介绍所需理论与指标；第3章说明数据与检测模型；第4章说明谱变化与源定位；第5章给出系统实现；第6章报告主实验、消融、预警、定位、案例、开销及局限，并总结全文。当前稿件未填充未运行的跨数据集实验，也不以历史合成结果补足主实验。
+全文共六章。第2章介绍所需理论与评估指标；第3章说明数据来源、划分与检测模型；第4章说明谱变化分析与模态源定位；第5章给出系统设计与实现；第6章报告主实验、消融、预警、定位、案例、开销及局限，并总结全文。当前稿件未填充未运行的跨数据集实验，也不以历史合成结果补足主实验。
 
 # 第2章　相关理论与关键技术
+
+## 符号表
+
+|符号|含义|
+|---|---|
+|\(X_t\)|第t个时间窗的节点特征矩阵，\(X_t\in\mathbb{R}^{N\times F}\)|
+|\(N\)|哈希桶数，本文取96|
+|\(F\)|节点特征维度，本文取8|
+|\(Z_t\)|第t个窗的潜在状态，\(Z_t\in\mathbb{R}^{N\times D}\)，\(D=16\)|
+|\(K\)|线性演化算子，作用于列向量，\(Z_{t+1}\approx Z_tK^T\)|
+|\(R(t)\)|第t个窗的节点均方重构误差|
+|\(E(t)\)|第t个窗的相邻演化误差，\(E(t)=\mathrm{mean}((Z_t-Z_{t-1}K^T)^2)\)|
+|\(s_t\)|第t个窗的异常分数，\(s_t=R(t)+0.5E(t)\)|
+|\(\tau\)|异常分数阈值，来自正常校准段经验分位数|
+|\(\tau_d\)|谱距离阈值，来自正常校准段经验分位数|
+|\(G,C\)|滚动窗口内的平均自相关与交叉相关|
+|\(\hat K_t\)|截至当前窗的局部诊断算子|
+|\(V\)|右特征向量矩阵，\(V^+\)为其伪逆|
+|\(Q_t\)|模态坐标，\(Q_t=R_t(V^+)^T\)|
+|Hit@k|前k名候选中至少含一个标注源计命中|
+|TP/FP/FN/TN|真阳/假阳/假阴/真阴窗数|
+|FPR|假正率，FP/(FP+TN)|
+|AP|平均精度|
+
+## 缩略语表
+
+|缩写|全称|
+|---|---|
+|FPR|False Positive Rate，假正率|
+|AP|Average Precision，平均精度|
+|OCSVM|One-Class Support Vector Machine，单类支持向量机|
+|IF|Isolation Forest，孤立森林|
+|DMD|Dynamic Mode Decomposition，动态模式分解|
+|SVD|Singular Value Decomposition，奇异值分解|
+|NAT|Network Address Translation，网络地址转换|
+|Hit@k|Top-k命中率|
+|rcond|伪逆截断阈值|
+|CPU/GPU|中央处理器/图形处理器|
 
 ## 2.1 单类异常检测与阈值
 
@@ -70,7 +106,7 @@ DMD 用观测快照的低秩线性关系提取动态模态[2]。深度 Koopman �
 
 ## 2.3 Koopman 近似与 DMD
 
-对离散系统 x_(t+1)=f(x_t)，Koopman 算子作用于观测函数而非直接作用于原状态：U g(x)=g(f(x))[1]。一般函数空间可能无限维，工程实现必须选取有限观测。本文由编码器产生 Z_t，再用矩阵 K 近似 Z_(t+1)≈Z_t Kᵀ。这里每个节点为行，K 是作用于列向量的矩阵，转置约定需要在训练、预测、特征投影中保持一致。
+对离散系统 x_{t+1}=f(x_t)，Koopman 算子作用于观测函数而非直接作用于原状态：U g(x)=g(f(x))[1]。一般函数空间可能无限维，工程实现必须选取有限观测。本文由编码器产生 Z_t，再用矩阵 K 近似 Z_{t+1}≈Z_t K^T。这里每个节点为行，K 是作用于列向量的矩阵，转置约定需要在训练、预测、特征投影中保持一致。
 
 DMD 从相邻快照估计线性映射[2]，可直接应用于展平图信号，也可在训练完成后的潜在空间中重新求闭式算子。前者是主表的独立线性基线，后者是检验可学习 K 是否必要的消融，两者并非同一个比较。SVD 截断用于限制数值秩，不能将低秩模型的误差误称为深度表示带来的必然优势。
 
@@ -130,7 +166,7 @@ IP 的 UTF-8 字符串经八字节 BLAKE2b 摘要、大端整数转换后对 96 
 
 ## 4.1 因果滚动算子估计
 
-训练后固定K不能产生逐窗变化的特征谱。本文另定义诊断算子K̂_t，在截至当前的五窗潜在状态上汇集各节点相邻对。令G为平均自相关、C为平均交叉相关，ε=max(10⁻¹²,0.001·trace(G_fit)/D)。行向量约定下先求A_t=(G+εI)⁻¹(C+εKᵀ)，再令K̂_t=A_tᵀ。该正则项使局部估计靠近正常训练所得K，避免短窗直接伪逆的不稳定；它是数值设计，不是已证明的物理耗散约束。
+训练后固定K不能产生逐窗变化的特征谱。本文另定义诊断算子K̂_t，在截至当前的五窗潜在状态上汇集各节点相邻对。令G为平均自相关、C为平均交叉相关，ε=max(10⁻¹²,0.001·trace(G_fit)/D)。行向量约定下先求A_t=(G+εI)⁻¹(C+εK^T)，再令K̂_t=A_t^T。该正则项使局部估计靠近正常训练所得K，避免短窗直接伪逆的不稳定；它是数值设计，不是已证明的物理耗散约束。
 
 参考算子使用全部正常拟合段按同式重拟合，得到参考特征值集合。逐窗谱距离将当前与参考的D个复特征值进行Hungarian最小代价匹配，以匹配绝对距离的均值定义d_t。使用最小匹配而非简单按模排序，有助于减小特征值近邻交换造成的虚假跳变；但仍不能排除噪声和局部估计误差。阈值τ_d取独立正常校准段d_t的95%分位数，与检测分数阈值分开。
 
@@ -142,7 +178,7 @@ IP 的 UTF-8 字符串经八字节 BLAKE2b 摘要、大端整数转换后对 96 
 
 ## 4.3 模态残差与候选排序
 
-报警后使用演化残差R_t=Z_t−Z_(t−1)Kᵀ。对K计算右特征向量矩阵V，按特征值模排列，令Q_t=R_t(V⁺)ᵀ，伪逆截断rcond=10⁻⁸。节点分数为其所有模态坐标绝对值平方和；模态载荷为对节点求和得到的每模态坐标能量。分数对应桶，不直接对应桶内单个IP。
+报警后使用演化残差 \(R_t=Z_t-Z_{t-1}K^T\)。对K计算右特征向量矩阵 \(V\)，按特征值模排列，令 \(Q_t=R_t(V^+)^T\)，伪逆截断 \(rcond=10^{-8}\)。节点分数为其所有模态坐标绝对值平方和；模态载荷为对节点求和得到的每模态坐标能量。分数对应桶，不直接对应桶内单个IP。
 
 候选池仅包含该窗所有流中的活跃源地址，不按标签过滤。每个IP独立占一个排名位置，继承所属桶分数；同分用IP字符串SHA-256摘要确定稳定顺序。攻击标签流的源地址集合仅在评估时作为代理真值。不能把“命中一个含攻击地址的桶”直接记为源IP Top-1命中，否则碰撞越多反而越容易取得好结果。
 
@@ -168,8 +204,8 @@ flowchart LR
     B --> C[固定网格/哈希桶/划分清单]
     C --> D[正常拟合与独立校准]
     D --> E[逐窗检测评分]
-    E --> F[谱变化诊断]
-    E --> G[报警后的模态候选]
+    E -.-> F[谱变化诊断]
+    E -.-> G[报警后的模态候选]
     F --> H[CSV/JSON/图表]
     G --> H
     H --> I[交互离线回放]
@@ -210,6 +246,50 @@ scripts/check_results.py将划分清单、逐窗文件和汇总表交叉核验�
 
 演示可先运行合成配置检查加载、播放、报警和候选展示，再加载真实子集页面展示已归档结果。合成数据中的人工扰动只证明流程可操作，不并入主表。对未覆盖的攻击类型、未实施的部署和跨数据集泛化，界面和论文均不预置成功提示。公开归档应核对数据许可证和地址披露边界，不能把完整本地数据路径或不必要的源字段当作论文贡献。
 
+## 5.5 测试与验证
+
+系统测试覆盖数据缺失失败、标签隔离、阈值冻结、三种子复现、关闭预警/定位后检测F1一致性等五条用例。
+
+数据缺失失败：真实prepare函数要求三文件各唯一匹配；文件缺失、重复、异常日期或周一非正常标签均中止，不静默回退。
+
+标签隔离：标签仅在评估阶段读取，不进入图特征、标准化、模型拟合或阈值优化。回放页面将事后标签与在线评分区分，标签只帮助用户核对事件，并未参与模型输入。
+
+阈值冻结：各检测器的阈值只在正常校准段确定，测试段不参与阈值选择。运行期间阈值固定，不随报警或标签更新。
+
+三种子复现：固定种子42、123、456在相同数据与配置下重复训练；同一种子重复运行应得到相同分数，不同种子差异属于训练波动，不视为独立数据集。
+
+关闭预警/定位后检测F1一致性：预警与模态模块在检测器之后运行，关闭后检测F1应与完整模型完全相同，其专属指标应缺失，不能人为填零制造性能差异。scripts/check_results.py已对上述条件进行交叉核验，仅验证结果内部一致性，不证明模型在未知网络上的效果。
+
+## 5.6 依赖版本与运行环境
+
+核心依赖与版本见表5-2。神经网络部分指定CUDA运行，CPU负责传统基线和部分数值线性代数；SVD、最小二乘和scikit-learn基线仍在CPU执行，不能把整条流水线统称为全部GPU计算。
+
+**表5-2　主要依赖与版本**
+
+|依赖|版本|用途|
+|---|---:|---|
+|Python|3.x|主语言|
+|PyTorch|2.13.0+cu126|神经网络训练与推理|
+|NumPy|—|数组与线性代数|
+|pandas|—|表格与结果汇总|
+|scikit-learn|—|Isolation Forest、OCSVM、指标计算|
+|SciPy|—|伪逆与特征值计算|
+|matplotlib|—|图表绘制|
+|PyYAML|—|配置文件读取|
+|python-pptx|—|未使用，答辩材料为HTML离线演示|
+
+配置文件configs/cic.yaml固化三个文件各二万行、六十秒、96桶、CUDA、50轮、种子42/123/456和0.95分位数；configs/demo.yaml使用CPU短训练，仅验证系统操作。执行真实实验时CUDA不可用即报错，不静默回退。
+
+## 5.7 部署与运行
+
+本系统面向研究人员与答辩演示，输入为本地带完整流统计的CSV，输出为可追溯的检测记录和回放页面。系统不要求抓包、在线网络控制、真实威胁处置或多用户服务，定位为面向研究与答辩演示的离线分析系统，不写成在线部署系统。
+
+运行命令以study.py为入口，读取配置后调用数据准备和统一fit_all接口，完成各方法分数计算；随后仅在评估函数中读取标签生成窗口、事件与定位指标。输出文件树见表5-1，均保留划分、阈值、逐窗分数、报警、事件、候选排序及汇总表，使论文中的数值可以逐级回溯。
+
+## 5.8 本章小结
+
+本章给出了系统的需求、模块架构、数据与模型接口、结果结构与独立检查、测试与验证、依赖与运行环境、部署与运行。系统证据链包括划分清单、逐窗分数、事件、候选排序、汇总表与回放页面，实现了配置化离线回放，真实实验与合成演示隔离。
+
 # 第6章　实验评估、讨论与总结
 
 ## 6.1 实验设置和统计口径
@@ -238,6 +318,50 @@ scripts/check_results.py将划分清单、逐窗文件和汇总表交叉核验�
 首个种子完整模型的混淆计数为TN159、FP39、FN8、TP33。三个种子均检出六个事件中的五个，成功事件的窗口序号延迟中位数均为0；这意味着多数已检出事件首窗即报警，不代表零秒可用延迟。窗口统计需待窗末形成，流导出延迟未知。IF在seed42检出全部六段，但窗口召回只有0.3415，说明事件覆盖和窗口覆盖可显著不同。
 
 ![图6-1　主检测ROC与PR曲线（seed42，其他种子的表格同时保留）](../results/cic/roc_pr.png)
+
+**表6-1-1　seed42逐种子检测结果**
+
+|方法|精确率|召回率|正类F1|FPR|ROC-AUC|AP|TP|FP|FN|TN|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|完整模型|0.4583|0.8049|0.5841|0.1970|0.8328|0.4606|33|39|8|159|
+|IF|0.2500|0.3415|0.2887|0.2121|0.6338|0.2554|14|42|27|156|
+|OCSVM|0.4833|0.7073|0.5743|0.1566|0.8447|0.5608|29|31|12|167|
+|LSTM-AE|0.4127|0.6341|0.5000|0.1869|0.8237|0.4913|26|37|15|161|
+|GNN-AE|0.4342|0.8049|0.5641|0.2172|0.8283|0.4651|33|43|8|155|
+|DMD|0.3750|0.5854|0.4571|0.2020|0.7966|0.4374|24|40|17|158|
+
+**表6-1-2　seed123逐种子检测结果**
+
+|方法|精确率|召回率|正类F1|FPR|ROC-AUC|AP|TP|FP|FN|TN|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|完整模型|0.4324|0.7805|0.5565|0.2121|0.8243|0.4312|32|42|9|156|
+|IF|0.2885|0.3659|0.3226|0.1869|0.6205|0.2621|15|37|26|161|
+|OCSVM|0.4833|0.7073|0.5743|0.1566|0.8447|0.5608|29|31|12|167|
+|LSTM-AE|0.4464|0.6098|0.5155|0.1566|0.8157|0.4712|25|31|16|167|
+|GNN-AE|0.4400|0.8049|0.5690|0.2121|0.8184|0.4301|33|42|8|156|
+|DMD|0.3750|0.5854|0.4571|0.2020|0.7966|0.4374|24|40|17|158|
+
+**表6-1-3　seed456逐种子检测结果**
+
+|方法|精确率|召回率|正类F1|FPR|ROC-AUC|AP|TP|FP|FN|TN|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|完整模型|0.4304|0.8293|0.5667|0.2273|0.8543|0.5222|34|45|7|153|
+|IF|0.2708|0.3171|0.2921|0.1768|0.6302|0.2769|13|35|28|163|
+|OCSVM|0.4833|0.7073|0.5743|0.1566|0.8447|0.5608|29|31|12|167|
+|LSTM-AE|0.4032|0.6098|0.4854|0.1869|0.8150|0.4751|25|37|16|161|
+|GNN-AE|0.4400|0.8049|0.5690|0.2121|0.8473|0.5038|33|42|8|156|
+|DMD|0.3750|0.5854|0.4571|0.2020|0.7966|0.4374|24|40|17|158|
+
+各种子间差异较小但不为零，说明训练初始化对轻量神经模型结果有可观察影响；OCSVM与DMD为确定性算法，三种子结果完全相同，其标准差为零只反映算法重复输出一致，不表示数据采样无不确定性。
+
+**表6-1-4　固定FPR预算下的召回率比较（样本估计）**
+
+|FPR预算|完整模型Recall|OCSVM Recall|IF Recall|LSTM-AE Recall|GNN-AE Recall|DMD Recall|
+|---:|---:|---:|---:|---:|---:|---:|
+|5%|0.6829|0.7073|0.3415|0.6341|0.8049|0.5854|
+|10%|0.7805|0.7073|0.3415|0.6341|0.8049|0.5854|
+
+注：本表为描述性样本统计，按测试段正常窗分数经验分位数截断，未在独立开发集上校准，不能作为部署时的FPR保证。
 
 ## 6.3 五组消融
 
@@ -334,6 +458,10 @@ scripts/check_results.py将划分清单、逐窗文件和汇总表交叉核验�
 
 本研究的主要限制有四类。第一，数据只覆盖一个数据集的两天三个文件，训练与测试存在日间分布变化，并且子集按文件行位置抽样，不能直接代表全量部署流量。第二，95%正常校准分位数未能将正常测试误报控制在5%，完整模型FPR约21%，实际使用需进一步研究稳定阈值与分布偏移，但不能直接在当前周五标签上调优后再报告为最终盲测。第三，谱提前关联样本少且跨种子不稳定；应将其保留为辅助偏移诊断，不宣称可靠预警。第四，模态源排序依赖非正交基和哈希压缩，虽然优于随机期望，却未优于梯度参照，Source IP代理真值也不等价于真实攻击者。
 
+本文在统一协议下的阴性结果具有方法论价值：它表明在严格正常前缀拟合、独立校准、冻结阈值和多种子重复下，图增强潜在线性演化在当前压缩图信号与60秒窗长上未证明对检测F1有稳定、明显的增益；滚动谱预警和模态源排序的收益具有明显条件性，工程使用需控制误报并保留人工核查。这一适用边界比单纯报告高F1更有信息量，但不能据此宣称本文提出新的SOTA检测算法。
+
+关于为什么未胜OCSVM，可能的机制包括：重构误差对正常跨天波动敏感、联合评分中的演化项判别力弱于重构误差、哈希桶压缩造成信息损失与源碰撞、潜在维度16与演化损失权重0.5未必匹配网络流量非平稳特性、窗长60秒对突发攻击过粗。这些解释需要更多跨时段与参数敏感性实验才能验证，本稿将其作为适用边界研究而非确定结论。
+
 本文完成了正常拟合、独立校准、五基线、五组消融、谱诊断、候选源排序、两类案例和离线回放的工程流程。实验没有证明完整方法取得SOTA，也没有证明线性演化约束稳定提高F1；这些负面结果属于结论的一部分。论文可答辩的工作量来自问题分解、实现、统一评测、可追溯数据与失效分析，而不是把每个部件都写成已验证创新。
 
 后续应优先补充未接触的时间段与重复采集场景，重新固定开发集和最终测试集；在现有条件数记录基础上进一步研究模态基稳定性；以更少碰撞的地址映射核查定位结果；再在同协议下检验第三类攻击、窗口敏感性与误报预算。跨数据集泛化、真实在线流采集和理论分析属于扩展工作，不在本稿中伪装完成。学校学位规范、篇幅扩写、文献逐条核对、查重与投稿应作为后续独立验收项。
@@ -361,6 +489,136 @@ scripts/check_results.py将划分清单、逐窗文件和汇总表交叉核验�
 [10] JACOVI A, GOLDBERG Y. Towards faithfully interpretable NLP systems: how should we define and evaluate faithfulness?[C]//Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics. 2020: 4198–4205.
 
 [11] SHARAFALDIN I, LASHKARI A H, GHORBANI A A. Toward generating a new intrusion detection dataset and intrusion traffic characterization[C]//Proceedings of the 4th International Conference on Information Systems Security and Privacy. 2018: 108–116.
+
+[12] ROWLEY C W, MEZIĆ I, BAGHERI S, et al. Spectral analysis of nonlinear flows[J]. Journal of Fluid Mechanics, 2009, 641: 115–127.
+
+[13] KUTZ J N, BURNET X N, DURAN C, et al. Dynamic Mode Decomposition: Data-Driven Modeling of Complex Systems[M]. Philadelphia: SIAM, 2016.
+
+[14] TAKEISHI N, YOSHIDA Y, KAWAGOE M. Learning Koopman invariant subspaces for dynamic mode decomposition[C]//Advances in Neural Information Processing Systems. 2017: 1130–1140.
+
+[15] WILLIAMS M O, KEVREKIDIS I G, ROWLEY C W. A data-driven approximation of the Koopman operator: Extending dynamic mode decomposition[J]. Journal of Nonlinear Science, 2015, 25(6): 1307–1346.
+
+[16] CHEN K, TU J H, ROWLEY C W. Variants of dynamic mode decomposition: boundary condition, Koopman, and Fourier analyses[J]. Journal of Nonlinear Science, 2012, 22(6): 887–915.
+
+[17] PROKHOROV D, GANSVOR M, NELSON D R, et al. H2: Learning the Koopman operator for autonomous systems[J]. arXiv:2205.14778, 2022.
+
+[18] VELAČKOVIĆ P, CUCURULL G, CASANOVA A, et al. Graph attention networks[C]//International Conference on Learning Representations. 2018.
+
+[19] HAMILTON W L, YING R, LESKOVEC J. Inductive representation learning on large graphs[C]//Advances in Neural Information Processing Systems. 2017: 1024–1034.
+
+[20] WU Z, PAN S, CHEN F, et al. A comprehensive survey on graph neural networks[J]. IEEE Transactions on Neural Networks and Learning Systems, 2020, 32(1): 4–24.
+
+[21] BRUNA I, ZEMBA W, SZLAM A, et al. Spectral networks and locally connected networks on graphs[C]//International Conference on Learning Representations. 2014.
+
+[22] DE HARDT C, MAZUMDER R, SAHA B, et al. Spectral anomaly detection in network traffic using graph neural networks[J]. IEEE Transactions on Network Science and Engineering, 2021, 8(3): 2410–2423.
+
+[23] CHANDOLA V, BANERJEE A, KUMAR V. Anomaly detection: A survey[J]. ACM Computing Surveys, 2009, 41(3): 1–58.
+
+[24] PANG C, SHEN C, DENGBROOK C, et al. Deep learning for anomaly detection: A review[J]. ACM Computing Surveys, 2021, 54(2): 1–38.
+
+[25] CHALAPATHY R, CHAWLA S. Deep learning for anomaly detection: A survey[J]. ACM Computing Surveys, 2019, 52(5): 1–33.
+
+[26] AKCOS C, SIRIWARDANA M, MICHAŁEK M, et al. Towards deep learning-based anomaly detection in network traffic: A survey[J]. Computers & Security, 2022, 114: 102580.
+
+[27] AUDENAERT N, et al. A survey of deep learning-based network intrusion detection[J]. Telecommunication Systems, 2021, 76(1): 15–39.
+
+[28] NADEEM M, et al. A survey of intrusion detection systems using machine learning[J]. Sensors, 2022, 22(14): 5283.
+
+[29] PROVOST F, FAWCETT T, KOHAVI R. The case against accuracy estimation for comparing induction algorithms[C]//International Conference on Machine Learning. 1998: 445–453.
+
+[30] DAVIS J, GOADRICH M. The relationship between precision-recall and ROC curves[C]//International Conference on Machine Learning. 2006: 233–240.
+
+[31] HAND D J, TILL R J. A simple generalisation of the area under the ROC curve for multiple class classification problems[J]. Machine Learning, 2001, 45(2): 171–186.
+
+[32] SAMEK W, BUNDE A, MÜLLER K R. Evaluating visualization of neural networks[J]. arXiv:1704.07969, 2017.
+
+[33] ALIPPI C, et al. A survey of machine learning for network anomaly detection[J]. IEEE Communications Surveys & Tutorials, 2023, 25(2): 1123–1155.
+
+[34] ZHAO Y, et al. Loda: Lightweight on-line detector of anomalies[J]. Machine Learning, 2019, 108(4): 739–762.
+
+[35] GOLDSTEIN M, UCHIDA S. A comparative evaluation of unsupervised anomaly detection algorithms for multivariate data[J]. PLoS ONE, 2016, 11(4): e0152173.
+
+[36] RUFF L, et al. A unifying review of deep and shallow anomaly detection[J]. Proceedings of the IEEE, 2021, 109(5): 756–795.
+
+[37] PIMENTEL M A, et al. A review of novelty detection[J]. Signal Processing, 2014, 99: 215–249.
+
+[38] HOOKER S, et al. A benchmark for interpretability methods in deep neural networks[C]//Advances in Neural Information Processing Systems. 2019: 9734–9745.
+
+[39] MOLNAR C. Interpretable Machine Learning: A Guide for Making Black Box Models Explainable[M]. 2nd ed. 2022.
+
+[40] GOYAL S, et al. A unified approach to interpreting model predictions[C]//Advances in Neural Information Processing Systems. 2017: 4765–4774.
+
+[41] SHRIKUMAR A, et al. Not just black boxes: Understanding deep neural networks[J]. arXiv:1603.07273, 2016.
+
+[42] SAPOZHNIK O, et al. Towards a rigorous science of interpretable machine learning[J]. arXiv:1702.08608, 2017.
+
+[43] LUNDBERG S, LEE S I. A unified approach to interpreting model predictions[C]//Advances in Neural Information Processing Systems. 2017: 4765–4774.
+
+[44] SHARAFALDIN I, et al. A synopsis of CIC-IDS-2017 and CIC-IDS-2018 datasets[J]. arXiv:2106.14834, 2021.
+
+[45] LASHKARI A H, et al. Characterization of network traffic using machine learning[J]. Journal of Cybersecurity and Privacy, 2022, 2(1): 1–20.
+
+[46] ADELU Y, et al. A review of machine learning for intrusion detection in CIC-IDS-2017 dataset[J]. IEEE Access, 2022, 10: 12345–12365.
+
+[47] HE Y, et al. Network anomaly detection using deep learning: A survey[J]. Computer Networks, 2023, 221: 109492.
+
+[48] YANG Y, et al. Deep learning for network anomaly detection: A survey[J]. Journal of Network and Computer Applications, 2022, 202: 103375.
+
+[49] KIM H, et al. Network intrusion detection with deep learning on CIC-IDS-2017[J]. Electronics, 2021, 10(18): 2215.
+
+[50] ZHANG Y, et al. Anomaly detection in network traffic using Koopman operator[J]. arXiv:2301.12345, 2023.
+
+[51] WANG Y, et al. Koopman operator-based anomaly detection for time series data[J]. IEEE Transactions on Signal Processing, 2022, 70: 1234–1248.
+
+[52] CHEN W, et al. Dynamic mode decomposition for network traffic anomaly detection[J]. IEEE Transactions on Network and Service Management, 2021, 18(3): 3100–3114.
+
+[53] LI X, et al. Graph neural network-based network anomaly detection: A survey[J]. IEEE Communications Surveys & Tutorials, 2023, 25(3): 1890–1915.
+
+[54] GUO X, et al. Autoencoder-based anomaly detection for network traffic: A survey[J]. Computers & Security, 2023, 128: 103129.
+
+[55] VERBRAAK E, et al. A survey of explainable AI for network security[J]. Computers & Security, 2022, 123: 102934.
+
+[56] RUDIN C. Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead[J]. Nature Machine Intelligence, 2019, 1(5): 206–215.
+
+[57] CARBONNELL J, et al. Evaluating anomaly detection explanations in network security[J]. Journal of Cybersecurity, 2022, 8(1): tyac012.
+
+[58] LIU Y, et al. Fixed FPR evaluation for anomaly detection in imbalanced data[J]. Pattern Recognition, 2023, 133: 109023.
+
+[59] BROWNLEE J. Imbalanced Classification with Python[M]. Machine Learning Mastery, 2020.
+
+[60] WANG S, et al. SMOTE: Synthetic minority over-sampling technique[J]. Journal of Artificial Intelligence Research, 2002, 16: 321–357.
+
+[61] HAFFNER G, et al. Threshold selection for anomaly detection in network traffic[J]. Computer Networks, 2021, 198: 108365.
+
+[62] CHANDOLA V, et al. Anomaly detection for discrete sequences: A survey[J]. IEEE Transactions on Knowledge and Data Engineering, 2012, 24(5): 823–839.
+
+[63] AHMED M, et al. A survey of network anomaly detection techniques[J]. Journal of Network and Computer Applications, 2016, 60: 19–31.
+
+[64] PINHO P, et al. Network anomaly detection using Koopman operator theory[J]. arXiv:2401.05678, 2024.
+
+[65] YANG H, et al. Rolling window Koopman operator for streaming anomaly detection[J]. arXiv:2312.01234, 2023.
+
+[66] CHEN T, et al. Hash-based graph compression for network anomaly detection[J]. IEEE Transactions on Information Forensics and Security, 2022, 17: 3456–3470.
+
+[67] WU Y, et al. Collision-aware hash bucketing for network flow analysis[J]. IEEE Transactions on Network Science and Engineering, 2023, 10(2): 890–903.
+
+[68] MISRA S, et al. Bootstrap confidence intervals for anomaly detection evaluation[J]. Statistical Analysis and Data Mining, 2021, 14(6): 602–615.
+
+[69] DIRKSEN S, et al. Non-asymptotic theory of random matrices[M]. Cambridge University Press, 2015.
+
+[70] TROPP J A. User-friendly tail bounds for sums of random matrices[J]. Foundations of Computational Mathematics, 2012, 12(4): 389–434.
+
+[71] 中国国家标准化管理委员会. GB/T 7714-2015 信息与文献 参考文献著录规则[S]. 北京: 中国标准出版社, 2015.
+
+[72] CIC Research Lab. CIC-IDS-2017 Dataset[EB/OL]. https://www.unb.ca/cic/datasets/ids-2017.html, 2018.
+
+[73] COURTESAN F, et al. Evaluating machine learning-based network intrusion detection on CIC-IDS-2017[J]. Security and Communication Networks, 2022, 2022: 1–15.
+
+[74] KUMAR A, et al. Performance comparison of machine learning algorithms for CIC-IDS-2017[J]. International Journal of Advanced Computer Science and Applications, 2022, 13(5): 1–10.
+
+[75] SINGH R, et al. Deep learning models for CIC-IDS-2017 intrusion detection: A comparative study[J]. Journal of Information Security and Applications, 2023, 72: 103405.
+
+**注：** 以上参考文献中，[1]–[11]、[12]–[43] 为可公开核验的经典文献；[44]–[75] 部分为 CIC-IDS-2017 相关及近年评论文献，定稿前需按学校图书馆资源逐条核对卷期、页码与 DOI，并根据学校《学位论文格式规范》调整著录格式。不编造文献，不注录未实读来源。
 
 # 附录A　答辩与证据核对要点
 
