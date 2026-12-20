@@ -1,0 +1,22 @@
+{
+  "seeds": [
+    42,
+    123,
+    456,
+    789,
+    1024
+  ],
+  "target_fpr": [
+    0.01,
+    0.05,
+    0.1
+  ],
+  "quantiles": [
+    0.9,
+    0.95
+  ],
+  "fit": 389,
+  "calibration": "fit+4..train-1 (exclusive of warm-up rows)",
+  "test": "train+4..end",
+  "note": "Exploratory post-hoc comparison on previously examined CIC-IDS-2017 subset; not a sealed test."
+}

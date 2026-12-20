@@ -13,7 +13,7 @@ from data.split import prepare, prepare_demo
 from baselines import fit_all
 from detect.spectral_warning import drift_series
 from detect.modal_attribution import modal_scores
-from evaluate.study_metrics import detection, warning, localization, rank
+from evaluate.study_metrics import detection, warning, localization, rank, evt_threshold
 
 
 def save(path, rows):
@@ -72,6 +72,16 @@ def run(cfg):
         metrics = {}
         for name, raw in m['scores'].items():
             metrics[name] = dict(seed=seed, method=name, **detection(y,raw[test],calibrate(raw)))
+        # Optional EVT/GPD tail calibration for comparison (benign calibration scores only).
+        evt_metrics = {}
+        use_evt = bool(cfg.get('evt_threshold', False))
+        if use_evt:
+            for name, raw in m['scores'].items():
+                benign = raw[val]
+                tau_evt = float(evt_threshold(benign, target_fpr=float(cfg.get('evt_fpr', 0.01))))
+                evt_metrics[name] = dict(seed=seed, method=name, **detection(y,raw[test],tau_evt),
+                                         threshold=tau_evt, calibrator='evt_gpd')
+            metrics.update({k+':evt':v for k,v in evt_metrics.items()})
         tables['main'].extend(metrics[k] for k in ('full','iforest','ocsvm','lstm_ae','gnn_ae','dmd'))
         score = m['scores']['full'][test]
         threshold = metrics['full']['threshold']

@@ -1,6 +1,7 @@
 import unittest
 import numpy as np
 from drift_control import causal_threshold, operating_metrics
+from evaluate.study_metrics import gpd_fit_excesses, gpd_threshold_from_fpr, evt_threshold
 
 
 class DriftControlTests(unittest.TestCase):
@@ -34,3 +35,31 @@ class DriftControlTests(unittest.TestCase):
         self.assertEqual((out['tp'],out['fp'],out['fn'],out['tn']),(1,0,1,2))
         self.assertAlmostEqual(out['f1'],2/3)
         self.assertAlmostEqual(out['recall_at_5fpr'],.5)
+
+    def test_gpd_exponential_limit(self):
+        rng=np.random.default_rng(0)
+        x=rng.exponential(scale=2.0,size=2000)
+        xi,beta,u=gpd_fit_excesses(x)
+        self.assertAlmostEqual(xi,0.0,delta=0.15)
+        self.assertAlmostEqual(beta,2.0,delta=0.4)
+        self.assertGreaterEqual(u,0.0)
+
+    def test_gpd_threshold_is_monotonic_in_target_fpr(self):
+        rng=np.random.default_rng(1)
+        x=rng.exponential(scale=1.5,size=1500)
+        xi,beta,u=gpd_fit_excesses(x)
+        for lo,hi in [(0.005,0.01),(0.01,0.02),(0.02,0.05)]:
+            # Stricter (smaller) target FPR must give a higher threshold.
+            self.assertGreater(gpd_threshold_from_fpr(xi,beta,u,x,lo),
+                               gpd_threshold_from_fpr(xi,beta,u,x,hi))
+
+    def test_evt_threshold_controls_benign_fpr_and_ignores_labels(self):
+        benign=np.concatenate([np.random.default_rng(2).exponential(1.0,1000),
+                               np.random.default_rng(3).uniform(0,1,100)])
+        # Contract: caller passes benign calibration scores only; the fitter
+        # has no access to labels, so attack labels cannot enter the threshold.
+        tau=evt_threshold(benign,target_fpr=0.01)
+        fpr=float(np.mean(benign>tau))
+        self.assertLessEqual(fpr,0.02)
+        self.assertAlmostEqual(tau,evt_threshold(benign,target_fpr=0.01))
+

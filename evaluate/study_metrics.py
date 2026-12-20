@@ -2,6 +2,7 @@
 from math import comb
 import hashlib
 import numpy as np
+from scipy.optimize import minimize
 from sklearn.metrics import roc_auc_score, average_precision_score, confusion_matrix
 
 
@@ -29,6 +30,85 @@ def detection(labels, score, threshold):
                 f1=2*tp/(2*tp+fp+fn), fpr=fp/(tn+fp), auc=float(roc_auc_score(y, score)),
                 ap=float(average_precision_score(y, score)), events=len(delays),
                 detected=len(found), delay_median=summary(found)[1])
+
+
+def gpd_fit_excesses(excesses):
+    """Fit GPD to positive exceedances over a high benign quantile.
+
+    Uses probability-weighted moments (PWM) initialization followed by
+    maximum-likelihood refinement. Returns (xi, beta, u) where u is the
+    threshold, xi is the shape parameter and beta is the scale parameter.
+    Only benign scores should be passed; labels must not influence the fit.
+    """
+    x = np.asarray(excesses, dtype=float)
+    x = x[np.isfinite(x)]
+    x = x[x > 0]
+    if x.size < 10:
+        raise ValueError('Too few exceedances for GPD fit')
+    u = float(np.quantile(x, 0.90))
+    exceed = x[x > u] - u
+    if exceed.size < 5:
+        raise ValueError('Too few exceedances above quantile for GPD fit')
+
+    # PWM initial guess for GPD shape/scale.
+    s = np.sort(exceed)
+    n = s.size
+    beta0 = float(s.mean())
+    weights = (np.arange(n) / max(n - 1, 1))
+    beta1 = float(np.sum(weights * s) / n)
+    denom = 2 * beta1 - beta0
+    xi0 = float(2 * (beta0 / denom) - 1) if abs(denom) > 1e-12 else 0.1
+    xi0 = float(np.clip(xi0, -0.45, 0.45))
+    beta0 = float(max(beta0, 1e-12))
+
+    def neg_loglik(params):
+        xi, log_beta = params
+        beta = float(np.exp(np.clip(log_beta, -30, 30)))
+        if abs(xi) < 1e-7:
+            return float(np.sum(exceed / beta) + n * np.log(beta))
+        z = 1 + xi * exceed / beta
+        if np.any(z <= 0):
+            return 1e12
+        return float(np.sum(np.log(beta) + (1 + 1 / xi) * np.log(z)))
+
+    # Joint (shape, log-scale) maximum likelihood with two starts so the
+    # profile likelihood cannot pin the shape at an arbitrary bound.
+    best_nll, best_params = np.inf, (xi0, float(np.log(beta0)))
+    for start in [(xi0, float(np.log(beta0))), (0.0, float(np.log(beta0))),
+                  (0.1, float(np.log(beta0)))]:
+        res = minimize(neg_loglik, np.asarray(start, dtype=float),
+                       method='Nelder-Mead',
+                       options=dict(xatol=1e-7, fatol=1e-9, maxiter=2000))
+        if np.isfinite(res.fun) and res.fun < best_nll:
+            best_nll, best_params = float(res.fun), tuple(res.x)
+    xi = float(np.clip(best_params[0], -0.5, 5.0))
+    beta = float(np.exp(np.clip(best_params[1], -30, 30)))
+    if not np.isfinite(xi) or not np.isfinite(beta) or beta <= 0:
+        xi, beta = xi0, beta0
+    return xi, beta, u
+
+
+def gpd_threshold_from_fpr(xi, beta, u, benign_scores, target_fpr=0.01):
+    """Invert GPD tail to a threshold for a target false positive rate."""
+    x = np.asarray(benign_scores, dtype=float)
+    x = x[np.isfinite(x)]
+    p_u = float(np.mean(x > u))
+    if p_u <= 0 or p_u >= 1:
+        raise ValueError('Invalid empirical exceedance fraction')
+    if target_fpr >= p_u:
+        return float(u)
+    ratio = target_fpr / p_u
+    if abs(xi) < 1e-9:
+        y = -beta * np.log(ratio)
+    else:
+        y = beta * (ratio ** (-xi) - 1) / xi
+    return float(u + y)
+
+
+def evt_threshold(benign_scores, target_fpr=0.01, quantile=0.90):
+    """Return an EVT/GPD threshold for a target FPR on benign scores only."""
+    xi, beta, u = gpd_fit_excesses(np.asarray(benign_scores, dtype=float))
+    return gpd_threshold_from_fpr(xi, beta, u, np.asarray(benign_scores, dtype=float), target_fpr)
 
 
 def warning(labels, flag, alarm, horizon=5):
