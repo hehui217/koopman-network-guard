@@ -1,170 +1,215 @@
 {
-  "pages": 23,
-  "image_count": 7,
+  "pages": 31,
+  "image_count": 8,
   "geometry_errors": [],
   "visual_review": false,
   "details": [
     {
       "page": 1,
-      "characters": 121,
+      "characters": 170,
       "images": []
     },
     {
       "page": 2,
-      "characters": 254,
+      "characters": 82,
       "images": []
     },
     {
       "page": 3,
-      "characters": 1004,
+      "characters": 1009,
       "images": []
     },
     {
       "page": 4,
-      "characters": 1581,
+      "characters": 1585,
       "images": []
     },
     {
       "page": 5,
-      "characters": 1053,
+      "characters": 136,
       "images": []
     },
     {
       "page": 6,
-      "characters": 691,
+      "characters": 895,
       "images": []
     },
     {
       "page": 7,
-      "characters": 1021,
+      "characters": 1912,
       "images": []
     },
     {
       "page": 8,
-      "characters": 638,
+      "characters": 794,
       "images": []
     },
     {
       "page": 9,
-      "characters": 1147,
+      "characters": 827,
       "images": []
     },
     {
       "page": 10,
-      "characters": 1174,
+      "characters": 805,
       "images": []
     },
     {
       "page": 11,
-      "characters": 1176,
+      "characters": 812,
       "images": []
     },
     {
       "page": 12,
-      "characters": 505,
+      "characters": 819,
       "images": []
     },
     {
       "page": 13,
-      "characters": 722,
-      "images": [
-        [
-          88.4000015258789,
-          240.60076904296875,
-          519.25,
-          460.10076904296875
-        ]
-      ]
+      "characters": 900,
+      "images": []
     },
     {
       "page": 14,
-      "characters": 1109,
+      "characters": 795,
       "images": []
     },
     {
       "page": 15,
-      "characters": 1500,
+      "characters": 779,
       "images": []
     },
     {
       "page": 16,
-      "characters": 828,
-      "images": [
-        [
-          88.4000015258789,
-          154.10076904296875,
-          519.25,
-          342.5007629394531
-        ]
-      ]
+      "characters": 900,
+      "images": []
     },
     {
       "page": 17,
-      "characters": 598,
+      "characters": 269,
       "images": [
         [
-          88.4000015258789,
-          70.80076599121094,
-          519.25,
-          260.60076904296875
+          109.4000015258789,
+          116.60076904296875,
+          528.9500122070312,
+          330.35076904296875
         ]
       ]
     },
     {
       "page": 18,
-      "characters": 1039,
+      "characters": 637,
       "images": [
         [
-          88.4000015258789,
-          70.80075073242188,
-          519.25,
-          259.45074462890625
+          109.4000015258789,
+          70.80078125,
+          528.9500122070312,
+          284.55078125
         ]
       ]
     },
     {
       "page": 19,
-      "characters": 579,
-      "images": [
-        [
-          88.4000015258789,
-          70.80079650878906,
-          519.25,
-          249.50079345703125
-        ]
-      ]
+      "characters": 845,
+      "images": []
     },
     {
       "page": 20,
-      "characters": 434,
+      "characters": 256,
       "images": [
         [
-          88.4000015258789,
-          70.80075073242188,
-          519.25,
-          259.45074462890625
+          109.4000015258789,
+          267.35076904296875,
+          528.9500122070312,
+          450.80078125
         ],
         [
-          88.4000015258789,
-          292.85076904296875,
-          519.25,
-          481.4007568359375
+          109.4000015258789,
+          492.65081787109375,
+          528.9500122070312,
+          677.4508056640625
         ]
       ]
     },
     {
       "page": 21,
-      "characters": 818,
-      "images": []
+      "characters": 102,
+      "images": [
+        [
+          109.4000015258789,
+          70.80079650878906,
+          528.9500122070312,
+          254.50079345703125
+        ],
+        [
+          109.4000015258789,
+          296.35076904296875,
+          528.9500122070312,
+          470.35076904296875
+        ],
+        [
+          109.4000015258789,
+          512.2007446289062,
+          528.9500122070312,
+          695.9007568359375
+        ]
+      ]
     },
     {
       "page": 22,
-      "characters": 1805,
-      "images": []
+      "characters": 604,
+      "images": [
+        [
+          109.4000015258789,
+          70.80076599121094,
+          528.9500122070312,
+          254.35076904296875
+        ]
+      ]
     },
     {
       "page": 23,
-      "characters": 407,
+      "characters": 1365,
+      "images": []
+    },
+    {
+      "page": 24,
+      "characters": 859,
+      "images": []
+    },
+    {
+      "page": 25,
+      "characters": 1022,
+      "images": []
+    },
+    {
+      "page": 26,
+      "characters": 850,
+      "images": []
+    },
+    {
+      "page": 27,
+      "characters": 930,
+      "images": []
+    },
+    {
+      "page": 28,
+      "characters": 1876,
+      "images": []
+    },
+    {
+      "page": 29,
+      "characters": 980,
+      "images": []
+    },
+    {
+      "page": 30,
+      "characters": 1372,
+      "images": []
+    },
+    {
+      "page": 31,
+      "characters": 257,
       "images": []
     }
   ]
