@@ -159,19 +159,18 @@ def build():
     current = None
     lines = text.splitlines()
     i = 0
-    image_sets = {
-        '第5章': [('architecture.png', '图5-1  系统数据与控制流程（逻辑示意）')],
-        '第6章': [('roc_pr.png', '图6-1  主检测ROC与PR曲线（seed42，其他种子的表格同时保留）'),
-                  ('ablation.png', '图6-2  消融指标与种子波动'),
-                  ('warning.png', '图6-3  真实测试序列的谱漂移与检测分数'),
-                  ('localization.png', '图6-4  条件与端到端 Top-k 定位命中率'),
-                  ('case_2.png', '图6-5  固定 DDoS 案例时间线（seed42）'),
-                  ('case_3.png', '图6-6  固定扫描案例时间线（seed42）')],
-    }
+    # Every figure now lives in docs/thesis.md as a markdown image pointing at
+    # results/route_a, so it is inserted exactly where the text places it. The
+    # legacy results/cic set (ROC/PR, V1 timelines) is no longer pulled in here:
+    # its captions and content belong to the retired V1 line, not to route A.
+    image_sets = {}
 
-    def picture(filename, caption):
-        path = Path('results/cic') / filename
-        if not path.exists():
+    def picture(filename, caption, source=None):
+        # Resolve a markdown image path relative to docs/ first (route-A figures
+        # live in results/route_a), then fall back to the legacy results/cic set.
+        candidates = ([Path('docs') / source] if source else []) + [Path('results/cic') / filename]
+        path = next((c for c in candidates if c.exists()), None)
+        if path is None:
             return
         p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.keep_with_next = True
@@ -252,10 +251,10 @@ def build():
                             set_font(rr, EASIA, 8 if n > 6 else 9, bold=(ri == 0))
             p = doc.add_paragraph(); para_format(p, first_indent=None, line=1.5)
             continue
-        line = re.sub(r'!\[[^]]*\]\([^)]*\)', '', line)
         image = re.fullmatch(r'!\[([^]]*)\]\(([^)]*)\)', line)
         if image:
-            picture(Path(image[2]).name, image[1]); continue
+            picture(Path(image[2]).name, image[1], image[2]); continue
+        line = re.sub(r'!\[[^]]*\]\([^)]*\)', '', line)
         line = re.sub(r'\[([^]]+)\]\([^)]*\)', r'\1', line).replace('**', '').replace('`', '')
         if not line:
             continue

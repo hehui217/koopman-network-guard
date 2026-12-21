@@ -1,5 +1,5 @@
 """
-run_demo.py - Koopman-Network-Guard 完整实验运行脚本
+run_demo.py - maha-gpd-guard 完整实验运行脚本（原 Koopman-Network-Guard）
 
 流程：
 1. 加载数据（合成网络流量 fallback，保证 100% 可运行）
@@ -1158,7 +1158,7 @@ def _set_seed(seed: int = 42):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Koopman-Network-Guard 实验运行脚本")
+    parser = argparse.ArgumentParser(description="maha-gpd-guard 实验运行脚本")
     parser.add_argument("--mode", choices=["detection", "attribution", "ablation"], default="detection",
                         help="detection: 异常检测（默认）；attribution: 攻击类型可解释归因；ablation: 消融实验（GCN/MLP × top_k × seed）")
     parser.add_argument("--seed", type=int, default=42, help="随机种子（默认 42）")
