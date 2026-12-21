@@ -30,9 +30,11 @@ CIC-IDS-2017：Monday 正常拟合/校准，Friday DDoS + PortScan 测试；三�
 
 定位真值是带攻击标签流的 Source IP，非攻击者身份；同桶源同分。条件命中分母为真阳性窗，端到端分母为全部攻击窗。模态排名强于随机，但不及梯度。完整案例与各种子指标见结果目录，不挑选成功案例。
 
-![主检测 ROC 与 PR](results/cic/roc_pr.png)
+以下两图属于历史 V1（联合分数 + 经验 P95），不是路线 A 主线：
 
-![条件与端到端定位](results/cic/localization.png)
+![V1 主检测 ROC 与 PR](results/cic/roc_pr.png)
+
+![V1 条件与端到端定位](results/cic/localization.png)
 
 已入库证据：[主表](results/cic/main.csv)、[消融表](results/cic/ablation.csv)、[预警表](results/cic/warning.csv)、[定位表](results/cic/localization.csv)、[案例](results/cic/cases.csv)、[运行元数据](results/cic/metadata.json)。
 
@@ -84,7 +86,7 @@ python scripts/verify_archive.py
 
 ## 研究文稿与答辩材料
 
-- [六章研究初稿 Word](deliverables/硕士论文研究初稿_何辉.docx)、[23页 PDF](deliverables/硕士论文研究初稿_何辉.pdf)：8表7图，图随正文放置，图片边界检查通过，尚未逐页视觉复核。
+- [六章研究初稿 Word](deliverables/硕士论文研究初稿_何辉.docx)、[50页 PDF](deliverables/硕士论文研究初稿_何辉.pdf)：9表4图（图4-1、图5-1、图6-1、图6-2），图随正文位置插入，PNG 结构与页边界检查通过（`scripts/audit_pdf.py` 报告 50 页、4 图、geometry_errors=0），**尚未逐页视觉复核**。
 - [14页离线答辩演示](deliverables/答辩演示_何辉.html)：自包含图表，浏览器打开，左右键翻页，N键切换讲者提示；HTML 格式，不是 PPTX。
 - [答辩讲稿与问答](docs/defense.md)、[研究阶段验收边界](docs/acceptance.md)。
 
@@ -103,10 +105,31 @@ python scripts/verify_archive.py
 | 探索 | 关键结果 | 文档 / 入口 |
 |---|---|---|
 | EVT/GPD 阈值校准（5 种子） | 马氏分数 GPD@1%：F1 0.8513±0.0147、FPR 1.11%±0.66%、Recall 78.05%；同分数 P95 仅 F1 0.6777 | [evt_calibration.md](docs/evt_calibration.md) / `evt_calibration.py`、`scripts/check_evt_calibration.py` |
-| 马氏设计消融（810 观测） | 完整马氏 > 对角 > 欧氏；缩放估计器差别小；GPD 收益集中在马氏系距离（完整马氏 89/90、对角 90/90 配对胜 P95）；含 K 0.8513 vs 去 K 0.8175，配对 p=0.071 不显著 | [maha_ablation.md](docs/maha_ablation.md) / `maha_ablation.py` |
+| 马氏设计消融（810 观测） | 完整马氏 > 对角 > 欧氏；缩放估计器差别小；GPD 对 P95 的配对胜出集中在马氏系（完整马氏 89/90、对角 90/90），平方欧氏上 P95 反而多数胜出（51/52 次反击来自欧氏）；含 K 0.8513 vs 去 K 0.8175，配对 p=0.071 不显著 | [maha_ablation.md](docs/maha_ablation.md) / `maha_ablation.py` |
 | 桶数敏感性（32–256，重训） | GPD@1% F1 0.826–0.856、FPR 0.0%–2.0%，不敏感；经验 P95 FPR 12%–18%；N=96 复现缓存逐元素差 0.0 | [bucket_sensitivity.md](docs/bucket_sensitivity.md) / `bucket_sensitivity.py` |
 | 预注册草案（未生效） | H1：新数据 5 种子均值 F1≥0.65 且 FPR≤5%；主数据 UNSW-NB15 未到位 | [preregistration.md](docs/preregistration.md) |
 | 原始数据审计 | 周一原始 CSV 行序非时间顺序，旧等距抽样按行号而非按时间；周五仅分钟精度；负持续时间、重复行、哈希碰撞统计 | [dataset_card.md](docs/dataset_card.md) / `scripts/check_dataset.py`、`results/dataset_audit.json` |
+| 独立数值对账（已通过） | 五类归档逐格重算：EVT、消融、桶数、机制探针、图件。阈值最大绝对差 1.64e-4（消融）/6.95e-5（桶数）/2.11e-5（EVT），指标类差 ≤1.1e-16 | [verification.json](results/route_a/verification.json) / `scripts/check_route_a.py` |
+
+### 独立对账与负结果
+
+`scripts/check_route_a.py` 只读冻结归档，不重训、不写输入，输出 `results/route_a/verification.json`：
+
+```powershell
+$env:PYTHONPATH='.gpu_env'; $env:PYTHONUTF8='1'
+python -X utf8 scripts/check_route_a.py
+python -X utf8 -m unittest discover -s tests -p 'test_*.py'
+```
+
+单元测试 `tests/test_route_a_verification.py`（33 例）钉住检查器自身依赖的性质：容差边界、NaN/±inf 拒收、错方向防假通过、ξ→0 指数极限、负支撑越界、LW/OAS 与 sklearn 一致、严格 `>` 判报警、零分母保护。全套 50 例通过。
+
+必须与正结果同时读的负结果：
+
+1. **归档不是约束最大似然。** GPD 拟合为“Q90 → 严格超阈 → PWM 初值 → 三起点 Nelder–Mead 有限停止 → 事后把 ξ 裁到 [−0.5,5] 且不重拟合 β”。270 个消融拟合中 **32 个（11.9%）** 落在下界；按固定 ξ=−0.5 重解尺度方程，阈值可偏离约 10%。对账通过只说明**归档可复现**，不说明归档点是最优解。
+2. **含 K 无显著增益。** 配对 t=2.44、p=0.071、df=4，5 种子中 3 胜 2 平；no-K 的 AP/AUC 还略高。
+3. **GPD 不是普适更好。** GPD@5% 与经验 P95 的 F1 几乎相同（0.6815 vs 0.6777）；两个对照分数（joint_full、scalar_rec）的 GPD@1% 均不如其自身 P95；平方欧氏距离上 P95 多数胜出。
+4. **机制假说被否证。** 960 个逐节点边际 Shapiro 检验全部拒绝高斯，两臂都重尾；“K 使分数更接近高斯”不成立，详见 [koopman_mechanism.md](docs/koopman_mechanism.md)。
+5. **容差是经验包络。** 检查器用一阶灵敏度把 `|Δξ|≤1e-7`、`|Δβ|≤1e-5` 传播成逐格阈值界，覆盖实测最大差并有约 2–4 倍余量，但**不是严格证明的误差界**，已在 verification.json 标注。
 
 复现探索（RTX 3060）：`$env:PYTHONPATH='.gpu_env'; python maha_ablation.py; python bucket_sensitivity.py; python evt_calibration.py`；审计 `python scripts/check_dataset.py`。新数据到位后按预注册流程先 `prereg:` commit 再一次性密封评估。
 
