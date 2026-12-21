@@ -1,5 +1,5 @@
 {
-  "pages": 50,
+  "pages": 51,
   "image_count": 4,
   "geometry_errors": [],
   "visual_review": false,
@@ -81,205 +81,210 @@
     },
     {
       "page": 16,
-      "characters": 892,
+      "characters": 1010,
       "images": []
     },
     {
       "page": 17,
-      "characters": 1107,
+      "characters": 931,
       "images": []
     },
     {
       "page": 18,
-      "characters": 1004,
+      "characters": 1017,
       "images": []
     },
     {
       "page": 19,
-      "characters": 999,
-      "images": []
-    },
-    {
-      "page": 20,
-      "characters": 1070,
-      "images": []
-    },
-    {
-      "page": 21,
-      "characters": 899,
-      "images": []
-    },
-    {
-      "page": 22,
-      "characters": 1143,
-      "images": []
-    },
-    {
-      "page": 23,
-      "characters": 1027,
-      "images": []
-    },
-    {
-      "page": 24,
       "characters": 968,
       "images": []
     },
     {
+      "page": 20,
+      "characters": 1099,
+      "images": []
+    },
+    {
+      "page": 21,
+      "characters": 995,
+      "images": []
+    },
+    {
+      "page": 22,
+      "characters": 932,
+      "images": []
+    },
+    {
+      "page": 23,
+      "characters": 1164,
+      "images": []
+    },
+    {
+      "page": 24,
+      "characters": 1085,
+      "images": []
+    },
+    {
       "page": 25,
-      "characters": 868,
+      "characters": 915,
       "images": []
     },
     {
       "page": 26,
-      "characters": 1107,
+      "characters": 978,
       "images": []
     },
     {
       "page": 27,
-      "characters": 755,
+      "characters": 1191,
       "images": []
     },
     {
       "page": 28,
-      "characters": 667,
+      "characters": 676,
       "images": [
         [
           109.4000015258789,
-          70.80075073242188,
+          230.70077514648438,
           528.9500122070312,
-          258.4007568359375
+          418.30078125
         ]
       ]
     },
     {
       "page": 29,
-      "characters": 960,
+      "characters": 961,
       "images": []
     },
     {
       "page": 30,
-      "characters": 1244,
+      "characters": 1175,
       "images": []
     },
     {
       "page": 31,
-      "characters": 880,
+      "characters": 907,
       "images": [
         [
           109.4000015258789,
-          127.95077514648438,
+          282.7507629394531,
           528.9500122070312,
-          298.60076904296875
+          453.4007568359375
         ]
       ]
     },
     {
       "page": 32,
-      "characters": 1043,
+      "characters": 1128,
       "images": []
     },
     {
       "page": 33,
-      "characters": 1102,
+      "characters": 1014,
       "images": []
     },
     {
       "page": 34,
-      "characters": 1042,
+      "characters": 1075,
       "images": []
     },
     {
       "page": 35,
-      "characters": 882,
+      "characters": 867,
       "images": [
         [
           109.4000015258789,
-          230.7007598876953,
+          415.95074462890625,
           528.9500122070312,
-          400.5007629394531
+          585.750732421875
         ]
       ]
     },
     {
       "page": 36,
-      "characters": 1315,
+      "characters": 1210,
       "images": []
     },
     {
       "page": 37,
-      "characters": 1122,
+      "characters": 1184,
       "images": []
     },
     {
       "page": 38,
-      "characters": 938,
+      "characters": 1109,
+      "images": []
+    },
+    {
+      "page": 39,
+      "characters": 898,
       "images": [
         [
           109.4000015258789,
-          483.7507629394531,
+          70.80075073242188,
           528.9500122070312,
-          651.6007690429688
+          238.6507568359375
         ]
       ]
     },
     {
-      "page": 39,
-      "characters": 1084,
-      "images": []
-    },
-    {
       "page": 40,
-      "characters": 1075,
+      "characters": 919,
       "images": []
     },
     {
       "page": 41,
-      "characters": 1080,
+      "characters": 1126,
       "images": []
     },
     {
       "page": 42,
-      "characters": 1048,
+      "characters": 993,
       "images": []
     },
     {
       "page": 43,
-      "characters": 1080,
+      "characters": 1041,
       "images": []
     },
     {
       "page": 44,
-      "characters": 1963,
+      "characters": 1482,
       "images": []
     },
     {
       "page": 45,
-      "characters": 1820,
+      "characters": 1895,
       "images": []
     },
     {
       "page": 46,
-      "characters": 1219,
+      "characters": 1832,
       "images": []
     },
     {
       "page": 47,
-      "characters": 1337,
+      "characters": 1056,
       "images": []
     },
     {
       "page": 48,
-      "characters": 1525,
+      "characters": 1475,
       "images": []
     },
     {
       "page": 49,
-      "characters": 1537,
+      "characters": 1406,
       "images": []
     },
     {
       "page": 50,
-      "characters": 846,
+      "characters": 1526,
+      "images": []
+    },
+    {
+      "page": 51,
+      "characters": 1113,
       "images": []
     }
   ]
