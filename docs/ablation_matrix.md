@@ -184,7 +184,7 @@
 ## 7. 未做项与口径警告（必须与上表同时读）
 
 1. **`+Koopman 多步预测损失` 未做。** 路线 A 代码里不存在把多步预测损失加到路线 A 上的消融；`docs/diagnosis.md` §3 的 V3（四窗连续片段、1 步及后续多步线性预测、潜变量方差下限）是历史 V1 家族的另一个管线——V2 表示（256 桶、12 特征）、标量分数、P95 阈值、3 种子，F1 **0.5268 ± 0.0022**、FPR 30.13%、Recall 87.80%、AP 0.7824。**不同管线，不能塞进本文任何一张表当路线 A 的消融行**；它只能说明"多步预测损失在旧管线上试过且未改善"。
-2. **`KAIROS 式融合` 未做。** 可检索文献里没有找到可核实的 KAIROS 异常检测融合方法（公开检索 Crossref/OpenAlex 只返回无关条目；同期唯一相关工作是 arXiv 2610.02990 的 "Differentiable Koopman Operator for Contrastive Learning on Dynamic Graphs"，与 KAIROS 无关）。不写凭空对比，不做凭空消融。
+2. **`KAIROS 式融合` 未做。** KAIROS 是 Md Abrar Jahin、Taufikur Rahman Fuad、Md Rizwan Parvez 的预印本 *Differentiable Koopman Operator for Contrastive Learning on Dynamic Graphs*（arXiv:2610.02990v1，2026-10-02，cs.LG；2026-12-22 经 arXiv API 核实）。它是把可微 Koopman 算子嵌入动态图对比学习的自监督框架，用 Koopman 预测残差、时序不一致与局部邻域偏差做异常检测。截至该日只检索到这一预印本，未检索到同行评议版本或其在网络入侵流量（CIC-IDS/UNSW 类）上的验证，因此不能与本仓库做数值对比；本仓库也未实现该融合。详见 `docs/kairos_positioning.md`。不写凭空对比，不做凭空消融。
 3. **这张阶梯不是单调的"加模块"表。** §3 的三组数字来自 `maha_ablation` 的同分数改设计；§6 来自 `route_a` 的同协议换模型。两组来源、统计口径（5 种子 vs 20 种子）、对照对象都不同，只能分段读，不能首尾相减拼成一条逐模块累加的曲线。
 4. **`no_graph` 与 `gnn_ae` 换的不止一个东西。** route_a 里 `no_graph = GraphAE(adj=I)` 仍含 K，但它的输出是标量联合分，不是主方法的逐节点马氏；`gnn_ae = GraphAE(dynamics=False)` 去 K，同样是标量重构分。所以 §6 里 "−图"、"−K" 两行是**整块换评分口径**，不是"主方法分数只删掉图/K"。
 5. **5 种子检验功效低。** §2、§3、§5 的配对检验 n=5，不显著（如含 K p=0.071）不能解读为"无效应"，显著也不能外推到大样本。20 种子只用于 §6 的模型阶梯。
