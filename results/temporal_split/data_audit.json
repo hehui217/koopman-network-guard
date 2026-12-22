@@ -1,0 +1,731 @@
+[
+ {
+  "file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+  "bytes": 96101069,
+  "sha256": "1f779b4f0d78f9225554c4de53b5a2c07912b60dcd136ee4c5c1d0d2496b7cc4",
+  "rows_raw": 225745,
+  "all_empty_rows": 0,
+  "rows_valid": 225745,
+  "bad_timestamps": 0,
+  "labels": {
+   "BENIGN": 97718,
+   "DDOS": 128027
+  },
+  "attack_subtypes": [
+   "DDOS"
+  ],
+  "wall_min": "2017-07-07 15:30",
+  "wall_max": "2017-07-07 17:02",
+  "raw_hour_hist": {
+   "3": 52500,
+   "4": 171693,
+   "5": 1552
+  },
+  "mapped_hour_hist": {
+   "15": 52500,
+   "16": 171693,
+   "17": 1552
+  },
+  "negative_steps_before_sort": 0,
+  "monotonic_after_stable_sort": true,
+  "equal_timestamp_adjacent_pairs_after_sort": 225652,
+  "flow_id_duplicates": 139324,
+  "exact_duplicate_rows_after_drop": 2,
+  "blank_ip_fields": 0,
+  "numeric_min_max": {
+   "duration": [
+    0,
+    -1.0,
+    119999937.0
+   ],
+   "fwd_packets": [
+    0,
+    1.0,
+    1932.0
+   ],
+   "bwd_packets": [
+    0,
+    0.0,
+    2942.0
+   ],
+   "fwd_bytes": [
+    0,
+    0.0,
+    183012.0
+   ],
+   "bwd_bytes": [
+    0,
+    0.0,
+    5172346.0
+   ],
+   "dst_port": [
+    0,
+    0.0,
+    65532.0
+   ],
+   "protocol": [
+    0,
+    0.0,
+    17.0
+   ]
+  },
+  "grid_minutes": 93,
+  "empty_minutes": 0,
+  "minutes_with_benign": 93,
+  "pure_attack_minutes_no_benign": 0,
+  "attack_flows_in_pure_attack_minutes": 0,
+  "attack_flow_minutes": 21,
+  "min_benign_flows_per_benign_minute": 84,
+  "median_benign_flows_per_benign_minute": 757.0,
+  "max_benign_flows_per_benign_minute": 4785,
+  "min_flows_per_nonempty_minute": 84,
+  "median_flows_per_nonempty_minute": 757.0,
+  "max_flows_per_nonempty_minute": 11188
+ },
+ {
+  "file": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+  "bytes": 101874777,
+  "sha256": "7e2ddaa80a5849ba629463296b6128436c161b4a32e8034bb5beae06b0c45e08",
+  "rows_raw": 286467,
+  "all_empty_rows": 0,
+  "rows_valid": 286467,
+  "bad_timestamps": 0,
+  "labels": {
+   "BENIGN": 127537,
+   "PORTSCAN": 158930
+  },
+  "attack_subtypes": [
+   "PORTSCAN"
+  ],
+  "wall_min": "2017-07-07 13:00",
+  "wall_max": "2017-07-07 15:29",
+  "raw_hour_hist": {
+   "1": 43037,
+   "2": 191591,
+   "3": 51839
+  },
+  "mapped_hour_hist": {
+   "13": 43037,
+   "14": 191591,
+   "15": 51839
+  },
+  "negative_steps_before_sort": 0,
+  "monotonic_after_stable_sort": true,
+  "equal_timestamp_adjacent_pairs_after_sort": 286317,
+  "flow_id_duplicates": 56784,
+  "exact_duplicate_rows_after_drop": 3,
+  "blank_ip_fields": 0,
+  "numeric_min_max": {
+   "duration": [
+    0,
+    -13.0,
+    119999949.0
+   ],
+   "fwd_packets": [
+    0,
+    1.0,
+    3119.0
+   ],
+   "bwd_packets": [
+    0,
+    0.0,
+    3635.0
+   ],
+   "fwd_bytes": [
+    0,
+    0.0,
+    232349.0
+   ],
+   "bwd_bytes": [
+    0,
+    0.0,
+    7150819.0
+   ],
+   "dst_port": [
+    0,
+    0.0,
+    65389.0
+   ],
+   "protocol": [
+    0,
+    0.0,
+    17.0
+   ]
+  },
+  "grid_minutes": 150,
+  "empty_minutes": 0,
+  "minutes_with_benign": 150,
+  "pure_attack_minutes_no_benign": 0,
+  "attack_flows_in_pure_attack_minutes": 0,
+  "attack_flow_minutes": 27,
+  "min_benign_flows_per_benign_minute": 35,
+  "median_benign_flows_per_benign_minute": 748.0,
+  "max_benign_flows_per_benign_minute": 4021,
+  "min_flows_per_nonempty_minute": 35,
+  "median_flows_per_nonempty_minute": 795.0,
+  "max_flows_per_nonempty_minute": 46216
+ },
+ {
+  "file": "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+  "bytes": 75386737,
+  "sha256": "c061cd98f39d8054aeaed6244a5129a20b3985983d0d022b860ae8aa07fe8d21",
+  "rows_raw": 191033,
+  "all_empty_rows": 0,
+  "rows_valid": 191033,
+  "bad_timestamps": 0,
+  "labels": {
+   "BENIGN": 189067,
+   "BOT": 1966
+  },
+  "attack_subtypes": [
+   "BOT"
+  ],
+  "wall_min": "2017-07-07 08:59",
+  "wall_max": "2017-07-07 12:59",
+  "raw_hour_hist": {
+   "8": 2,
+   "9": 49983,
+   "10": 71574,
+   "11": 55425,
+   "12": 14049
+  },
+  "mapped_hour_hist": {
+   "8": 2,
+   "9": 49983,
+   "10": 71574,
+   "11": 55425,
+   "12": 14049
+  },
+  "negative_steps_before_sort": 0,
+  "monotonic_after_stable_sort": true,
+  "equal_timestamp_adjacent_pairs_after_sort": 190792,
+  "flow_id_duplicates": 89056,
+  "exact_duplicate_rows_after_drop": 3,
+  "blank_ip_fields": 0,
+  "numeric_min_max": {
+   "duration": [
+    0,
+    -12.0,
+    119999993.0
+   ],
+   "fwd_packets": [
+    0,
+    1.0,
+    207964.0
+   ],
+   "bwd_packets": [
+    0,
+    0.0,
+    284602.0
+   ],
+   "fwd_bytes": [
+    0,
+    0.0,
+    1235152.0
+   ],
+   "bwd_bytes": [
+    0,
+    0.0,
+    627000000.0
+   ],
+   "dst_port": [
+    0,
+    0.0,
+    64948.0
+   ],
+   "protocol": [
+    0,
+    0.0,
+    17.0
+   ]
+  },
+  "grid_minutes": 241,
+  "empty_minutes": 0,
+  "minutes_with_benign": 241,
+  "pure_attack_minutes_no_benign": 0,
+  "attack_flows_in_pure_attack_minutes": 0,
+  "attack_flow_minutes": 163,
+  "min_benign_flows_per_benign_minute": 2,
+  "median_benign_flows_per_benign_minute": 616.0,
+  "max_benign_flows_per_benign_minute": 4015,
+  "min_flows_per_nonempty_minute": 2,
+  "median_flows_per_nonempty_minute": 629.0,
+  "max_flows_per_nonempty_minute": 4017
+ },
+ {
+  "file": "Monday-WorkingHours.pcap_ISCX.csv",
+  "bytes": 268649908,
+  "sha256": "96f26aea87d513073769b48ce204c2921791149e1c6225f7db65a3fed7973820",
+  "rows_raw": 529918,
+  "all_empty_rows": 0,
+  "rows_valid": 529918,
+  "bad_timestamps": 0,
+  "labels": {
+   "BENIGN": 529918
+  },
+  "attack_subtypes": [],
+  "wall_min": "2017-07-03 08:55",
+  "wall_max": "2017-07-03 17:01",
+  "raw_hour_hist": {
+   "1": 57600,
+   "2": 48567,
+   "3": 48916,
+   "4": 65875,
+   "5": 1841,
+   "8": 809,
+   "9": 74418,
+   "10": 85079,
+   "11": 88872,
+   "12": 57941
+  },
+  "mapped_hour_hist": {
+   "8": 809,
+   "9": 74418,
+   "10": 85079,
+   "11": 88872,
+   "12": 57941,
+   "13": 57600,
+   "14": 48567,
+   "15": 48916,
+   "16": 65875,
+   "17": 1841
+  },
+  "negative_steps_before_sort": 208847,
+  "monotonic_after_stable_sort": true,
+  "equal_timestamp_adjacent_pairs_after_sort": 503920,
+  "flow_id_duplicates": 280705,
+  "exact_duplicate_rows_after_drop": 61,
+  "blank_ip_fields": 0,
+  "numeric_min_max": {
+   "duration": [
+    0,
+    -1.0,
+    119999987.0
+   ],
+   "fwd_packets": [
+    0,
+    1.0,
+    219759.0
+   ],
+   "bwd_packets": [
+    0,
+    0.0,
+    291922.0
+   ],
+   "fwd_bytes": [
+    0,
+    0.0,
+    1323378.0
+   ],
+   "bwd_bytes": [
+    0,
+    0.0,
+    655453030.0
+   ],
+   "dst_port": [
+    0,
+    0.0,
+    65535.0
+   ],
+   "protocol": [
+    0,
+    0.0,
+    17.0
+   ]
+  },
+  "grid_minutes": 487,
+  "empty_minutes": 0,
+  "minutes_with_benign": 487,
+  "pure_attack_minutes_no_benign": 0,
+  "attack_flows_in_pure_attack_minutes": 0,
+  "attack_flow_minutes": 0,
+  "min_benign_flows_per_benign_minute": 4,
+  "median_benign_flows_per_benign_minute": 965.0,
+  "max_benign_flows_per_benign_minute": 3768,
+  "min_flows_per_nonempty_minute": 4,
+  "median_flows_per_nonempty_minute": 965.0,
+  "max_flows_per_nonempty_minute": 3768
+ },
+ {
+  "file": "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv",
+  "bytes": 108723183,
+  "sha256": "d74238e054023c8bd4d8056650463cadb25c100fb0e26ebd4272c07b5c022c4b",
+  "rows_raw": 288602,
+  "all_empty_rows": 0,
+  "rows_valid": 288602,
+  "bad_timestamps": 0,
+  "labels": {
+   "BENIGN": 288566,
+   "INFILTRATION": 36
+  },
+  "attack_subtypes": [
+   "INFILTRATION"
+  ],
+  "wall_min": "2017-07-06 13:00",
+  "wall_max": "2017-07-06 17:04",
+  "raw_hour_hist": {
+   "1": 50104,
+   "2": 57695,
+   "3": 129511,
+   "4": 48825,
+   "5": 2467
+  },
+  "mapped_hour_hist": {
+   "13": 50104,
+   "14": 57695,
+   "15": 129511,
+   "16": 48825,
+   "17": 2467
+  },
+  "negative_steps_before_sort": 0,
+  "monotonic_after_stable_sort": true,
+  "equal_timestamp_adjacent_pairs_after_sort": 288357,
+  "flow_id_duplicates": 105558,
+  "exact_duplicate_rows_after_drop": 143,
+  "blank_ip_fields": 0,
+  "numeric_min_max": {
+   "duration": [
+    0,
+    -2.0,
+    119999936.0
+   ],
+   "fwd_packets": [
+    0,
+    1.0,
+    22673.0
+   ],
+   "bwd_packets": [
+    0,
+    0.0,
+    44553.0
+   ],
+   "fwd_bytes": [
+    0,
+    0.0,
+    12900000.0
+   ],
+   "bwd_bytes": [
+    0,
+    0.0,
+    63600000.0
+   ],
+   "dst_port": [
+    0,
+    0.0,
+    65533.0
+   ],
+   "protocol": [
+    0,
+    0.0,
+    17.0
+   ]
+  },
+  "grid_minutes": 245,
+  "empty_minutes": 0,
+  "minutes_with_benign": 245,
+  "pure_attack_minutes_no_benign": 0,
+  "attack_flows_in_pure_attack_minutes": 0,
+  "attack_flow_minutes": 28,
+  "min_benign_flows_per_benign_minute": 18,
+  "median_benign_flows_per_benign_minute": 920.0,
+  "max_benign_flows_per_benign_minute": 5373,
+  "min_flows_per_nonempty_minute": 18,
+  "median_flows_per_nonempty_minute": 920.0,
+  "max_flows_per_nonempty_minute": 5374
+ },
+ {
+  "file": "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
+  "bytes": 92030223,
+  "sha256": "e3deaff483d18b53b100a441dff9b8919416df8876b4edcc0f0d1e4bf48397d0",
+  "rows_raw": 458968,
+  "all_empty_rows": 288602,
+  "rows_valid": 170366,
+  "bad_timestamps": 0,
+  "labels": {
+   "BENIGN": 168186,
+   "WEB ATTACK - BRUTE FORCE": 1507,
+   "WEB ATTACK - SQL INJECTION": 21,
+   "WEB ATTACK - XSS": 652
+  },
+  "attack_subtypes": [
+   "WEB ATTACK - BRUTE FORCE",
+   "WEB ATTACK - SQL INJECTION",
+   "WEB ATTACK - XSS"
+  ],
+  "wall_min": "2017-07-06 08:59",
+  "wall_max": "2017-07-06 12:59",
+  "raw_hour_hist": {
+   "8": 6,
+   "9": 62318,
+   "10": 45814,
+   "11": 42676,
+   "12": 19552
+  },
+  "mapped_hour_hist": {
+   "8": 6,
+   "9": 62318,
+   "10": 45814,
+   "11": 42676,
+   "12": 19552
+  },
+  "negative_steps_before_sort": 0,
+  "monotonic_after_stable_sort": true,
+  "equal_timestamp_adjacent_pairs_after_sort": 170125,
+  "flow_id_duplicates": 80500,
+  "exact_duplicate_rows_after_drop": 3,
+  "blank_ip_fields": 0,
+  "numeric_min_max": {
+   "duration": [
+    0,
+    -1.0,
+    119999993.0
+   ],
+   "fwd_packets": [
+    0,
+    1.0,
+    200755.0
+   ],
+   "bwd_packets": [
+    0,
+    0.0,
+    270686.0
+   ],
+   "fwd_bytes": [
+    0,
+    0.0,
+    1197199.0
+   ],
+   "bwd_bytes": [
+    0,
+    0.0,
+    627000000.0
+   ],
+   "dst_port": [
+    0,
+    0.0,
+    65529.0
+   ],
+   "protocol": [
+    0,
+    0.0,
+    17.0
+   ]
+  },
+  "grid_minutes": 241,
+  "empty_minutes": 0,
+  "minutes_with_benign": 241,
+  "pure_attack_minutes_no_benign": 0,
+  "attack_flows_in_pure_attack_minutes": 0,
+  "attack_flow_minutes": 68,
+  "min_benign_flows_per_benign_minute": 6,
+  "median_benign_flows_per_benign_minute": 557.0,
+  "max_benign_flows_per_benign_minute": 3040,
+  "min_flows_per_nonempty_minute": 6,
+  "median_flows_per_nonempty_minute": 567.0,
+  "max_flows_per_nonempty_minute": 3077
+ },
+ {
+  "file": "Tuesday-WorkingHours.pcap_ISCX.csv",
+  "bytes": 174696560,
+  "sha256": "ae9c88e10c41a8eb1ff454ae98bc513454925097d0b0b57180f94e79de445815",
+  "rows_raw": 445909,
+  "all_empty_rows": 0,
+  "rows_valid": 445909,
+  "bad_timestamps": 0,
+  "labels": {
+   "BENIGN": 432074,
+   "FTP-PATATOR": 7938,
+   "SSH-PATATOR": 5897
+  },
+  "attack_subtypes": [
+   "FTP-PATATOR",
+   "SSH-PATATOR"
+  ],
+  "wall_min": "2017-07-04 08:53",
+  "wall_max": "2017-07-04 17:00",
+  "raw_hour_hist": {
+   "1": 36801,
+   "2": 72649,
+   "3": 48144,
+   "4": 63007,
+   "5": 165,
+   "8": 1683,
+   "9": 89694,
+   "10": 58516,
+   "11": 57171,
+   "12": 18079
+  },
+  "mapped_hour_hist": {
+   "8": 1683,
+   "9": 89694,
+   "10": 58516,
+   "11": 57171,
+   "12": 18079,
+   "13": 36801,
+   "14": 72649,
+   "15": 48144,
+   "16": 63007,
+   "17": 165
+  },
+  "negative_steps_before_sort": 159424,
+  "monotonic_after_stable_sort": true,
+  "equal_timestamp_adjacent_pairs_after_sort": 445421,
+  "flow_id_duplicates": 234281,
+  "exact_duplicate_rows_after_drop": 56,
+  "blank_ip_fields": 0,
+  "numeric_min_max": {
+   "duration": [
+    0,
+    -4.0,
+    119999977.0
+   ],
+   "fwd_packets": [
+    0,
+    1.0,
+    206446.0
+   ],
+   "bwd_packets": [
+    0,
+    0.0,
+    276072.0
+   ],
+   "fwd_bytes": [
+    0,
+    0.0,
+    2428415.0
+   ],
+   "bwd_bytes": [
+    0,
+    0.0,
+    627000000.0
+   ],
+   "dst_port": [
+    0,
+    0.0,
+    65505.0
+   ],
+   "protocol": [
+    0,
+    0.0,
+    17.0
+   ]
+  },
+  "grid_minutes": 488,
+  "empty_minutes": 0,
+  "minutes_with_benign": 488,
+  "pure_attack_minutes_no_benign": 0,
+  "attack_flows_in_pure_attack_minutes": 0,
+  "attack_flow_minutes": 127,
+  "min_benign_flows_per_benign_minute": 1,
+  "median_benign_flows_per_benign_minute": 733.0,
+  "max_benign_flows_per_benign_minute": 3685,
+  "min_flows_per_nonempty_minute": 1,
+  "median_flows_per_nonempty_minute": 763.5,
+  "max_flows_per_nonempty_minute": 3685
+ },
+ {
+  "file": "Wednesday-workingHours.pcap_ISCX.csv",
+  "bytes": 285642925,
+  "sha256": "ed538e85b84181e8897dedb3d37d365982f44b27eccd67c477581a8b65f3d170",
+  "rows_raw": 692703,
+  "all_empty_rows": 0,
+  "rows_valid": 692703,
+  "bad_timestamps": 0,
+  "labels": {
+   "BENIGN": 440031,
+   "DOS GOLDENEYE": 10293,
+   "DOS HULK": 231073,
+   "DOS SLOWHTTPTEST": 5499,
+   "DOS SLOWLORIS": 5796,
+   "HEARTBLEED": 11
+  },
+  "attack_subtypes": [
+   "DOS GOLDENEYE",
+   "DOS HULK",
+   "DOS SLOWHTTPTEST",
+   "DOS SLOWLORIS",
+   "HEARTBLEED"
+  ],
+  "wall_min": "2017-07-05 08:42",
+  "wall_max": "2017-07-05 17:10",
+  "raw_hour_hist": {
+   "1": 48902,
+   "2": 63868,
+   "3": 66142,
+   "4": 44878,
+   "5": 3547,
+   "8": 14107,
+   "9": 54304,
+   "10": 301876,
+   "11": 71086,
+   "12": 23993
+  },
+  "mapped_hour_hist": {
+   "8": 14107,
+   "9": 54304,
+   "10": 301876,
+   "11": 71086,
+   "12": 23993,
+   "13": 48902,
+   "14": 63868,
+   "15": 66142,
+   "16": 44878,
+   "17": 3547
+  },
+  "negative_steps_before_sort": 163907,
+  "monotonic_after_stable_sort": true,
+  "equal_timestamp_adjacent_pairs_after_sort": 692194,
+  "flow_id_duplicates": 465935,
+  "exact_duplicate_rows_after_drop": 21,
+  "blank_ip_fields": 0,
+  "numeric_min_max": {
+   "duration": [
+    0,
+    -1.0,
+    119999998.0
+   ],
+   "fwd_packets": [
+    0,
+    1.0,
+    203943.0
+   ],
+   "bwd_packets": [
+    0,
+    0.0,
+    272353.0
+   ],
+   "fwd_bytes": [
+    0,
+    0.0,
+    1224076.0
+   ],
+   "bwd_bytes": [
+    0,
+    0.0,
+    627000000.0
+   ],
+   "dst_port": [
+    0,
+    0.0,
+    65487.0
+   ],
+   "protocol": [
+    0,
+    0.0,
+    17.0
+   ]
+  },
+  "grid_minutes": 509,
+  "empty_minutes": 0,
+  "minutes_with_benign": 509,
+  "pure_attack_minutes_no_benign": 0,
+  "attack_flows_in_pure_attack_minutes": 0,
+  "attack_flow_minutes": 86,
+  "min_benign_flows_per_benign_minute": 1,
+  "median_benign_flows_per_benign_minute": 721.0,
+  "max_benign_flows_per_benign_minute": 4114,
+  "min_flows_per_nonempty_minute": 1,
+  "median_flows_per_nonempty_minute": 759.0,
+  "max_flows_per_nonempty_minute": 18353
+ }
+]

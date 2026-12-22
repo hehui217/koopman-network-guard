@@ -1,0 +1,652 @@
+{
+ "generated_by": "temporal_split.py",
+ "which": "A",
+ "config": {
+  "seeds": [
+   42,
+   123,
+   456,
+   789,
+   1024
+  ],
+  "epochs": 50,
+  "target_gpd": 0.01,
+  "quantile_p95": 0.95,
+  "warmup": 4,
+  "seconds": 60,
+  "nodes": 96,
+  "raw_root": "E:\\datasets\\CIC-IDS-2017\\TrafficLabelling",
+  "torch": "2.13.0+cu126",
+  "device": "cuda",
+  "encoder": "GraphAE(32,16) as route_a_baselines.main_rec",
+  "score": "log1p -> fit-only LedoitWolf mean/cov -> squared Mahalanobis",
+  "rules": [
+   "p95: empirical Q0.95 of benign calibration scores",
+   "gpd1: GPD Q90 tail on benign calibration scores, target FPR 1%"
+  ]
+ },
+ "load_seconds": 54.6,
+ "day_summary": {
+  "Monday": {
+   "windows": 487,
+   "flows": 529918,
+   "attack_flows": 0,
+   "attack_windows": 0,
+   "pure_benign_windows": 487,
+   "first": "2017-07-03 08:55:00",
+   "last": "2017-07-03 17:01:00",
+   "subtypes": [],
+   "files": [
+    "Monday-WorkingHours.pcap_ISCX.csv"
+   ]
+  },
+  "Tuesday": {
+   "windows": 488,
+   "flows": 445909,
+   "attack_flows": 13835,
+   "attack_windows": 127,
+   "pure_benign_windows": 361,
+   "first": "2017-07-04 08:53:00",
+   "last": "2017-07-04 17:00:00",
+   "subtypes": [
+    "FTP-PATATOR",
+    "SSH-PATATOR"
+   ],
+   "files": [
+    "Tuesday-WorkingHours.pcap_ISCX.csv"
+   ]
+  },
+  "Wednesday": {
+   "windows": 509,
+   "flows": 692703,
+   "attack_flows": 252672,
+   "attack_windows": 86,
+   "pure_benign_windows": 423,
+   "first": "2017-07-05 08:42:00",
+   "last": "2017-07-05 17:10:00",
+   "subtypes": [
+    "DOS GOLDENEYE",
+    "DOS HULK",
+    "DOS SLOWHTTPTEST",
+    "DOS SLOWLORIS",
+    "HEARTBLEED"
+   ],
+   "files": [
+    "Wednesday-workingHours.pcap_ISCX.csv"
+   ]
+  },
+  "Thursday": {
+   "windows": 486,
+   "flows": 458968,
+   "attack_flows": 2216,
+   "attack_windows": 96,
+   "pure_benign_windows": 390,
+   "first": "2017-07-06 08:59:00",
+   "last": "2017-07-06 17:04:00",
+   "subtypes": [
+    "INFILTRATION",
+    "WEB ATTACK - BRUTE FORCE",
+    "WEB ATTACK - SQL INJECTION",
+    "WEB ATTACK - XSS"
+   ],
+   "files": [
+    "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
+    "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv"
+   ]
+  },
+  "Friday": {
+   "windows": 484,
+   "flows": 703245,
+   "attack_flows": 288923,
+   "attack_windows": 211,
+   "pure_benign_windows": 273,
+   "first": "2017-07-07 08:59:00",
+   "last": "2017-07-07 17:02:00",
+   "subtypes": [
+    "BOT",
+    "DDOS",
+    "PORTSCAN"
+   ],
+   "files": [
+    "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+    "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+    "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv"
+   ]
+  }
+ },
+ "fit_log": [
+  {
+   "protocol": "A",
+   "fold": "A",
+   "seed": 42,
+   "fit_days": [
+    "Monday",
+    "Tuesday"
+   ],
+   "cal_day": "Wednesday",
+   "test_days": [
+    "Thursday",
+    "Friday"
+   ],
+   "fit_windows": 975,
+   "cal_windows": 419,
+   "evaluated_rows": 2356,
+   "seconds": 18.63968510000268,
+   "tau_p95": 191.2076403702077,
+   "tau_gpd": 426.2498393173539
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "seed": 123,
+   "fit_days": [
+    "Monday",
+    "Tuesday"
+   ],
+   "cal_day": "Wednesday",
+   "test_days": [
+    "Thursday",
+    "Friday"
+   ],
+   "fit_windows": 975,
+   "cal_windows": 419,
+   "evaluated_rows": 2356,
+   "seconds": 12.721124099974986,
+   "tau_p95": 228.75787309446605,
+   "tau_gpd": 424.12899783872774
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "seed": 456,
+   "fit_days": [
+    "Monday",
+    "Tuesday"
+   ],
+   "cal_day": "Wednesday",
+   "test_days": [
+    "Thursday",
+    "Friday"
+   ],
+   "fit_windows": 975,
+   "cal_windows": 419,
+   "evaluated_rows": 2356,
+   "seconds": 11.991824299970176,
+   "tau_p95": 239.09524014641343,
+   "tau_gpd": 517.0925408220126
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "seed": 789,
+   "fit_days": [
+    "Monday",
+    "Tuesday"
+   ],
+   "cal_day": "Wednesday",
+   "test_days": [
+    "Thursday",
+    "Friday"
+   ],
+   "fit_windows": 975,
+   "cal_windows": 419,
+   "evaluated_rows": 2356,
+   "seconds": 12.596756100014318,
+   "tau_p95": 219.6452347664746,
+   "tau_gpd": 449.81426942259236
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "seed": 1024,
+   "fit_days": [
+    "Monday",
+    "Tuesday"
+   ],
+   "cal_day": "Wednesday",
+   "test_days": [
+    "Thursday",
+    "Friday"
+   ],
+   "fit_windows": 975,
+   "cal_windows": 419,
+   "evaluated_rows": 2356,
+   "seconds": 12.505238900019322,
+   "tau_p95": 259.5688009471354,
+   "tau_gpd": 492.0577131768529
+  }
+ ],
+ "aggregate": [
+  {
+   "protocol": "A",
+   "fold": "A",
+   "rule": "gpd1",
+   "scope": "Friday",
+   "n_seeds": 5,
+   "f1_mean": 0.14155877434050929,
+   "f1_sd": 0.10255656526839281,
+   "f1_ci95_lo": 0.05992847988359269,
+   "f1_ci95_hi": 0.22097230368160986,
+   "fpr_mean": 0.017843866171003718,
+   "fpr_sd": 0.006108430009351295,
+   "fpr_ci95_lo": 0.013382899628252787,
+   "fpr_ci95_hi": 0.023048327137546468,
+   "recall_mean": 0.08056872037914692,
+   "recall_sd": 0.06060053010684561,
+   "precision_mean": 0.6831890331890331,
+   "precision_sd": 0.2243525606987363,
+   "auc_mean": 0.5659895346993429,
+   "auc_sd": 0.012976570554535978,
+   "ap_mean": 0.5507100583773907,
+   "ap_sd": 0.0272294174011411,
+   "tp_mean": 17.0,
+   "tp_sd": 12.786711852544421,
+   "fp_mean": 4.8,
+   "fp_sd": 1.6431676725154984,
+   "fn_mean": 194.0,
+   "fn_sd": 12.786711852544421,
+   "events_mean": 27.0,
+   "events_sd": 0.0,
+   "detected_mean": 3.8,
+   "detected_sd": 1.9235384061671346,
+   "xi_mean": 0.39228408159312544,
+   "beta_mean": 80.11831733228138,
+   "tau_mean": 461.8686721155079
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "rule": "gpd1",
+   "scope": "Thursday",
+   "n_seeds": 5,
+   "f1_mean": 0.00796039603960396,
+   "f1_sd": 0.010900446025576846,
+   "f1_ci95_lo": 0.0,
+   "f1_ci95_hi": 0.01596039603960396,
+   "fpr_mean": 0.008290155440414507,
+   "fpr_sd": 0.002167513022109004,
+   "fpr_ci95_lo": 0.006735751295336788,
+   "fpr_ci95_hi": 0.00984455958549223,
+   "recall_mean": 0.004166666666666667,
+   "recall_sd": 0.00570544330734548,
+   "precision_mean": 0.09,
+   "precision_sd": 0.12449899597988733,
+   "auc_mean": 0.5068382987910189,
+   "auc_sd": 0.023886305882010572,
+   "ap_mean": 0.19748282226712532,
+   "ap_sd": 0.009992069462103665,
+   "tp_mean": 0.4,
+   "tp_sd": 0.5477225575051662,
+   "fp_mean": 3.2,
+   "fp_sd": 0.8366600265340756,
+   "fn_mean": 95.6,
+   "fn_sd": 0.5477225575051661,
+   "events_mean": 30.0,
+   "events_sd": 0.0,
+   "detected_mean": 0.4,
+   "detected_sd": 0.5477225575051662,
+   "xi_mean": 0.39228408159312544,
+   "beta_mean": 80.11831733228138,
+   "tau_mean": 461.8686721155079
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "rule": "gpd1",
+   "scope": "pooled",
+   "n_seeds": 5,
+   "f1_mean": 0.10238040939473178,
+   "f1_sd": 0.07316052362457287,
+   "f1_ci95_lo": 0.04414236481136365,
+   "f1_ci95_hi": 0.16061845397809993,
+   "fpr_mean": 0.012213740458015267,
+   "fpr_sd": 0.002856227012804535,
+   "fpr_ci95_lo": 0.010076335877862596,
+   "fpr_ci95_hi": 0.01435114503816794,
+   "recall_mean": 0.05667752442996743,
+   "recall_sd": 0.04168872118769031,
+   "precision_mean": 0.5978288288288288,
+   "precision_sd": 0.2253074228385241,
+   "auc_mean": 0.5482417882984807,
+   "auc_sd": 0.011574140403252426,
+   "ap_mean": 0.4002729067142437,
+   "ap_sd": 0.03060426960645433,
+   "tp_mean": 17.4,
+   "tp_sd": 12.798437404620925,
+   "fp_mean": 8.0,
+   "fp_sd": 1.8708286933869707,
+   "fn_mean": 289.6,
+   "fn_sd": 12.798437404620925,
+   "events_mean": 57.0,
+   "events_sd": 0.0,
+   "detected_mean": 4.2,
+   "detected_sd": 2.04939015319192,
+   "xi_mean": 0.39228408159312544,
+   "beta_mean": 80.11831733228138,
+   "tau_mean": 461.8686721155079
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "rule": "p95",
+   "scope": "Friday",
+   "n_seeds": 5,
+   "f1_mean": 0.25832368694914587,
+   "f1_sd": 0.06625264914318937,
+   "f1_ci95_lo": 0.20626431851932842,
+   "f1_ci95_hi": 0.30891904115784713,
+   "fpr_mean": 0.038661710037174724,
+   "fpr_sd": 0.007708714257742649,
+   "fpr_ci95_lo": 0.03271375464684014,
+   "fpr_ci95_hi": 0.0446096654275093,
+   "recall_mean": 0.15734597156398103,
+   "recall_sd": 0.046845170779721584,
+   "precision_mean": 0.7565055434469536,
+   "precision_sd": 0.025581212013425492,
+   "auc_mean": 0.5659895346993429,
+   "auc_sd": 0.012976570554535978,
+   "ap_mean": 0.5507100583773907,
+   "ap_sd": 0.0272294174011411,
+   "tp_mean": 33.2,
+   "tp_sd": 9.884331034521253,
+   "fp_mean": 10.4,
+   "fp_sd": 2.073644135332772,
+   "fn_mean": 177.8,
+   "fn_sd": 9.884331034521253,
+   "events_mean": 27.0,
+   "events_sd": 0.0,
+   "detected_mean": 7.6,
+   "detected_sd": 1.6733200530681511,
+   "xi_mean": null,
+   "beta_mean": null,
+   "tau_mean": 227.65495786493943
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "rule": "p95",
+   "scope": "Thursday",
+   "n_seeds": 5,
+   "f1_mean": 0.055757961630034034,
+   "f1_sd": 0.046726208799504246,
+   "f1_ci95_lo": 0.02831858407079646,
+   "f1_ci95_hi": 0.09649708090075063,
+   "fpr_mean": 0.043523316062176166,
+   "fpr_sd": 0.015587159540405517,
+   "fpr_ci95_lo": 0.03316062176165803,
+   "fpr_ci95_hi": 0.05751295336787565,
+   "recall_mean": 0.035416666666666666,
+   "recall_sd": 0.03343084694975253,
+   "precision_mean": 0.14939668174962292,
+   "precision_sd": 0.07009032084447427,
+   "auc_mean": 0.5068382987910189,
+   "auc_sd": 0.023886305882010572,
+   "ap_mean": 0.19748282226712532,
+   "ap_sd": 0.009992069462103665,
+   "tp_mean": 3.4,
+   "tp_sd": 3.209361307176242,
+   "fp_mean": 16.8,
+   "fp_sd": 6.016643582596529,
+   "fn_mean": 92.6,
+   "fn_sd": 3.209361307176242,
+   "events_mean": 30.0,
+   "events_sd": 0.0,
+   "detected_mean": 2.6,
+   "detected_sd": 1.9493588689617927,
+   "xi_mean": null,
+   "beta_mean": null,
+   "tau_mean": 227.65495786493943
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "rule": "p95",
+   "scope": "pooled",
+   "n_seeds": 5,
+   "f1_mean": 0.19513021069202735,
+   "f1_sd": 0.055416885294084,
+   "f1_ci95_lo": 0.1529053359499112,
+   "f1_ci95_hi": 0.23735508543414346,
+   "fpr_mean": 0.041526717557251916,
+   "fpr_sd": 0.011845596788562333,
+   "fpr_ci95_lo": 0.033282442748091605,
+   "fpr_ci95_hi": 0.051908396946564885,
+   "recall_mean": 0.11921824104234528,
+   "recall_sd": 0.039800774968354206,
+   "precision_mean": 0.5691679267196985,
+   "precision_sd": 0.03718165603653574,
+   "auc_mean": 0.5482417882984807,
+   "auc_sd": 0.011574140403252426,
+   "ap_mean": 0.4002729067142437,
+   "ap_sd": 0.03060426960645433,
+   "tp_mean": 36.6,
+   "tp_sd": 12.218837915284743,
+   "fp_mean": 27.2,
+   "fp_sd": 7.758865896508329,
+   "fn_mean": 270.4,
+   "fn_sd": 12.218837915284743,
+   "events_mean": 57.0,
+   "events_sd": 0.0,
+   "detected_mean": 10.2,
+   "detected_sd": 3.1144823004794873,
+   "xi_mean": null,
+   "beta_mean": null,
+   "tau_mean": 227.65495786493943
+  }
+ ],
+ "gains": [
+  {
+   "protocol": "A",
+   "fold": "A",
+   "scope": "Friday",
+   "gain_f1_mean": -0.1167649126086366,
+   "gain_f1_sd": 0.041926012659514116,
+   "gain_f1_ci95_lo": -0.15082335727112425,
+   "gain_f1_ci95_hi": -0.08572997236042126,
+   "t": -6.227500909760008,
+   "p": 0.003386088136677928,
+   "cohen_dz": -2.785023072833032,
+   "wins": 0,
+   "losses": 5,
+   "ties": 0,
+   "gain_fpr_mean": -0.020817843866171006,
+   "gain_fpr_sd": 0.008558263519123671,
+   "f1_gpd1": [
+    0.23481781376518218,
+    0.15450643776824036,
+    0.2459016393442623,
+    0.04504504504504504,
+    0.027522935779816515
+   ],
+   "f1_p95": [
+    0.3283582089552239,
+    0.26666666666666666,
+    0.3106060606060606,
+    0.21862348178137653,
+    0.16736401673640167
+   ],
+   "fpr_gpd1": [
+    0.026022304832713755,
+    0.01486988847583643,
+    0.011152416356877323,
+    0.022304832713754646,
+    0.01486988847583643
+   ],
+   "fpr_p95": [
+    0.048327137546468404,
+    0.03717472118959108,
+    0.04460966542750929,
+    0.03345724907063197,
+    0.02973977695167286
+   ],
+   "seeds": [
+    42,
+    123,
+    456,
+    789,
+    1024
+   ]
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "scope": "Thursday",
+   "gain_f1_mean": -0.047797565590430066,
+   "gain_f1_sd": 0.043277266875589145,
+   "gain_f1_ci95_lo": -0.08449708090075062,
+   "gain_f1_ci95_hi": -0.016344242714909592,
+   "t": -2.4696246675293665,
+   "p": 0.06897454141791759,
+   "cohen_dz": -1.1044497271011962,
+   "wins": 1,
+   "losses": 4,
+   "ties": 0,
+   "gain_fpr_mean": -0.035233160621761656,
+   "gain_fpr_sd": 0.015392176971516007,
+   "f1_gpd1": [
+    0.02,
+    0.0,
+    0.0,
+    0.019801980198019802,
+    0.0
+   ],
+   "f1_p95": [
+    0.13636363636363635,
+    0.05263157894736842,
+    0.035398230088495575,
+    0.017699115044247787,
+    0.03669724770642202
+   ],
+   "fpr_gpd1": [
+    0.007772020725388601,
+    0.007772020725388601,
+    0.010362694300518135,
+    0.010362694300518135,
+    0.0051813471502590676
+   ],
+   "fpr_p95": [
+    0.06994818652849741,
+    0.038860103626943004,
+    0.038860103626943004,
+    0.04145077720207254,
+    0.02849740932642487
+   ],
+   "seeds": [
+    42,
+    123,
+    456,
+    789,
+    1024
+   ]
+  },
+  {
+   "protocol": "A",
+   "fold": "A",
+   "scope": "pooled",
+   "gain_f1_mean": -0.09274980129729557,
+   "gain_f1_sd": 0.024495368913585783,
+   "gain_f1_ci95_lo": -0.11095006706407391,
+   "gain_f1_ci95_hi": -0.072130405797969,
+   "t": -8.466696759374967,
+   "p": 0.0010664686556182787,
+   "cohen_dz": -3.7864218997679213,
+   "wins": 0,
+   "losses": 5,
+   "ties": 0,
+   "gain_fpr_mean": -0.029312977099236647,
+   "gain_fpr_sd": 0.010092515347199028,
+   "f1_gpd1": [
+    0.1729106628242075,
+    0.10843373493975904,
+    0.1744186046511628,
+    0.03715170278637771,
+    0.0189873417721519
+   ],
+   "f1_p95": [
+    0.265,
+    0.2005420054200542,
+    0.22811671087533156,
+    0.15555555555555556,
+    0.12643678160919541
+   ],
+   "fpr_gpd1": [
+    0.015267175572519083,
+    0.010687022900763359,
+    0.010687022900763359,
+    0.015267175572519083,
+    0.00916030534351145
+   ],
+   "fpr_p95": [
+    0.061068702290076333,
+    0.03816793893129771,
+    0.04122137404580153,
+    0.03816793893129771,
+    0.02900763358778626
+   ],
+   "seeds": [
+    42,
+    123,
+    456,
+    789,
+    1024
+   ]
+  }
+ ],
+ "exploratory_reference": {
+  "all20": {
+   "gpd1": {
+    "n": 20,
+    "f1_mean": 0.8304114694722567,
+    "f1_sd": 0.042761999148549674,
+    "fpr_mean": 0.012626262626262597,
+    "fpr_sd": 0.005050505050505056,
+    "recall_mean": 0.7548780487804879,
+    "precision_mean": 0.9253142729476931,
+    "auc_mean": 0.9195060359694507,
+    "ap_mean": 0.8539483177052146
+   },
+   "p95": {
+    "n": 20,
+    "f1_mean": 0.681022997946703,
+    "f1_sd": 0.03700688021195696,
+    "fpr_mean": 0.1189393939393939,
+    "fpr_sd": 0.03250360855726238,
+    "recall_mean": 0.8085365853658537,
+    "precision_mean": 0.5922474434683779,
+    "auc_mean": 0.9195060359694507,
+    "ap_mean": 0.8539483177052146
+   }
+  },
+  "prereg5": {
+   "gpd1": {
+    "n": 5,
+    "f1_mean": 0.8512674314779577,
+    "f1_sd": 0.014679470380517716,
+    "fpr_mean": 0.01111111111111108,
+    "fpr_sd": 0.006585052934548145,
+    "recall_mean": 0.7804878048780488,
+    "precision_mean": 0.9367490026313556,
+    "auc_mean": 0.9210889381621088,
+    "ap_mean": 0.8645445144768541
+   },
+   "p95": {
+    "n": 5,
+    "f1_mean": 0.6776722325293754,
+    "f1_sd": 0.030408852371496525,
+    "fpr_mean": 0.12121212121212117,
+    "fpr_sd": 0.02789232580097794,
+    "recall_mean": 0.8097560975609757,
+    "precision_mean": 0.5853283305179646,
+    "auc_mean": 0.9210889381621088,
+    "ap_mean": 0.8645445144768541
+   }
+  }
+ },
+ "notes": [
+  "Temporal protocol uses all flows of the eight CSVs; the exploratory pipeline subsampled 20,000 rows per file by row position.",
+  "Protocol A: fit = Monday+Tuesday benign-flow view; calibration = Wednesday pure-benign windows; test = Thursday+Friday all flows.",
+  "Protocol B: each held-out day is tested with the three earliest remaining days for fit and pure-benign windows of the latest remaining day for calibration (Monday fold: fit Tue+Wed+Thu, calibrate Fri).",
+  "Monday contains no attack flows: its LODO fold reports FPR only; F1/AUC/AP are undefined.",
+  "Seeds are training seeds only; calibration thresholds come from benign windows of the training period."
+ ]
+}

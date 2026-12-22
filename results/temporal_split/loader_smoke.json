@@ -1,0 +1,90 @@
+{
+ "Monday": {
+  "windows": 487,
+  "flows": 529918,
+  "benign_flows": 529918,
+  "attack_flows": 0,
+  "attack_windows": 0,
+  "pure_benign_windows": 487,
+  "first": "2017-07-03 08:55:00",
+  "last": "2017-07-03 17:01:00",
+  "subtypes": {},
+  "X_all_finite": true,
+  "X_benign_finite": true,
+  "adj_mass": 529918.0
+ },
+ "Tuesday": {
+  "windows": 488,
+  "flows": 445909,
+  "benign_flows": 432074,
+  "attack_flows": 13835,
+  "attack_windows": 127,
+  "pure_benign_windows": 361,
+  "first": "2017-07-04 08:53:00",
+  "last": "2017-07-04 17:00:00",
+  "subtypes": {
+   "FTP-PATATOR": 7938,
+   "SSH-PATATOR": 5897
+  },
+  "X_all_finite": true,
+  "X_benign_finite": true,
+  "adj_mass": 432074.0
+ },
+ "Wednesday": {
+  "windows": 509,
+  "flows": 692703,
+  "benign_flows": 440031,
+  "attack_flows": 252672,
+  "attack_windows": 86,
+  "pure_benign_windows": 423,
+  "first": "2017-07-05 08:42:00",
+  "last": "2017-07-05 17:10:00",
+  "subtypes": {
+   "DOS SLOWLORIS": 5796,
+   "DOS SLOWHTTPTEST": 5499,
+   "DOS HULK": 231073,
+   "DOS GOLDENEYE": 10293,
+   "HEARTBLEED": 11
+  },
+  "X_all_finite": true,
+  "X_benign_finite": true,
+  "adj_mass": 440031.0
+ },
+ "Thursday": {
+  "windows": 486,
+  "flows": 458968,
+  "benign_flows": 456752,
+  "attack_flows": 2216,
+  "attack_windows": 96,
+  "pure_benign_windows": 390,
+  "first": "2017-07-06 08:59:00",
+  "last": "2017-07-06 17:04:00",
+  "subtypes": {
+   "WEB ATTACK - BRUTE FORCE": 1507,
+   "WEB ATTACK - XSS": 652,
+   "WEB ATTACK - SQL INJECTION": 21,
+   "INFILTRATION": 36
+  },
+  "X_all_finite": true,
+  "X_benign_finite": true,
+  "adj_mass": 456752.0
+ },
+ "Friday": {
+  "windows": 484,
+  "flows": 703245,
+  "benign_flows": 414322,
+  "attack_flows": 288923,
+  "attack_windows": 211,
+  "pure_benign_windows": 273,
+  "first": "2017-07-07 08:59:00",
+  "last": "2017-07-07 17:02:00",
+  "subtypes": {
+   "BOT": 1966,
+   "PORTSCAN": 158930,
+   "DDOS": 128027
+  },
+  "X_all_finite": true,
+  "X_benign_finite": true,
+  "adj_mass": 414322.0
+ }
+}

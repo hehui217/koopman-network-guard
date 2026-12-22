@@ -1,0 +1,88 @@
+{
+ "Monday": {
+  "windows": 487,
+  "flows": 529918,
+  "attack_flows": 0,
+  "attack_windows": 0,
+  "pure_benign_windows": 487,
+  "first": "2017-07-03 08:55:00",
+  "last": "2017-07-03 17:01:00",
+  "subtypes": [],
+  "files": [
+   "Monday-WorkingHours.pcap_ISCX.csv"
+  ]
+ },
+ "Tuesday": {
+  "windows": 488,
+  "flows": 445909,
+  "attack_flows": 13835,
+  "attack_windows": 127,
+  "pure_benign_windows": 361,
+  "first": "2017-07-04 08:53:00",
+  "last": "2017-07-04 17:00:00",
+  "subtypes": [
+   "FTP-PATATOR",
+   "SSH-PATATOR"
+  ],
+  "files": [
+   "Tuesday-WorkingHours.pcap_ISCX.csv"
+  ]
+ },
+ "Wednesday": {
+  "windows": 509,
+  "flows": 692703,
+  "attack_flows": 252672,
+  "attack_windows": 86,
+  "pure_benign_windows": 423,
+  "first": "2017-07-05 08:42:00",
+  "last": "2017-07-05 17:10:00",
+  "subtypes": [
+   "DOS GOLDENEYE",
+   "DOS HULK",
+   "DOS SLOWHTTPTEST",
+   "DOS SLOWLORIS",
+   "HEARTBLEED"
+  ],
+  "files": [
+   "Wednesday-workingHours.pcap_ISCX.csv"
+  ]
+ },
+ "Thursday": {
+  "windows": 486,
+  "flows": 458968,
+  "attack_flows": 2216,
+  "attack_windows": 96,
+  "pure_benign_windows": 390,
+  "first": "2017-07-06 08:59:00",
+  "last": "2017-07-06 17:04:00",
+  "subtypes": [
+   "INFILTRATION",
+   "WEB ATTACK - BRUTE FORCE",
+   "WEB ATTACK - SQL INJECTION",
+   "WEB ATTACK - XSS"
+  ],
+  "files": [
+   "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
+   "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv"
+  ]
+ },
+ "Friday": {
+  "windows": 484,
+  "flows": 703245,
+  "attack_flows": 288923,
+  "attack_windows": 211,
+  "pure_benign_windows": 273,
+  "first": "2017-07-07 08:59:00",
+  "last": "2017-07-07 17:02:00",
+  "subtypes": [
+   "BOT",
+   "DDOS",
+   "PORTSCAN"
+  ],
+  "files": [
+   "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+   "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+   "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv"
+  ]
+ }
+}
