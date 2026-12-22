@@ -110,6 +110,26 @@ python scripts/verify_archive.py
 | 预注册草案（未生效） | H1：新数据 5 种子均值 F1≥0.65 且 FPR≤5%；主数据 UNSW-NB15 未到位 | [preregistration.md](docs/preregistration.md) |
 | 原始数据审计 | 周一原始 CSV 行序非时间顺序，旧等距抽样按行号而非按时间；周五仅分钟精度；负持续时间、重复行、哈希碰撞统计 | [dataset_card.md](docs/dataset_card.md) / `scripts/check_dataset.py`、`results/dataset_audit.json` |
 | 独立数值对账（已通过） | 五类归档逐格重算：EVT、消融、桶数、机制探针、图件。阈值最大绝对差 1.64e-4（消融）/6.95e-5（桶数）/2.11e-5（EVT），指标类差 ≤1.1e-16 | [verification.json](results/route_a/verification.json) / `scripts/check_route_a.py` |
+| 同协议基线矩阵（5 种子 × 9 方法 × 2 规则，2026-12-21 新增） | 同 94 校准窗、同 239 测试窗、同 GPD@1% 规则下，主方法 F1 **0.8513±0.0147** 领先最强基线 OCSVM（0.5542）**+0.2971**；8 个基线配对 t 经 Holm 校正后 p 全部 <0.001；主方法是唯一把实测 FPR 压到目标附近的（1.11% vs 基线 5%–13%） | `route_a_baselines.py` / [baseline_matrix_summary.json](results/route_a/baseline_matrix_summary.json) |
+
+### 同协议基线矩阵：显著优于基线（探索性）
+
+`route_a_baselines.py` 在路线 A 的**完全相同协议**下重跑全部基线：同一批窗口（split 与冻结 V1 逐字节一致，`split_identical_to_frozen_v1: true`）、同 94 个良性校准窗、同 239 个测试窗、同一冻结 GPD 拟合器、两条阈值规则（各自 P95 与各自 GPD@1%）各算一遍。GPD@1% 工作点：
+
+| 方法 | F1（5 种子均值±SD） | 实测 FPR |
+|---|---:|---:|
+| **路线 A 主方法（马氏+GPD）** | **0.8513±0.0147** | **1.11%±0.66%** |
+| OCSVM（最强基线） | 0.5542±0.0000 | 9.60% |
+| V1 完整模型（联合分数） | 0.5331±0.0616 | 13.03% |
+| latent DMD | 0.5203±0.0593 | 13.03% |
+| GNN-AE | 0.4578±0.0607 | 9.49% |
+| LSTM-AE | 0.4110±0.0587 | 5.35% |
+| DMD | 0.3714±0.0000 | 8.08% |
+| Isolation Forest | 0.1842±0.0711 | 7.47% |
+
+配对 t 检验（主方法 vs 各基线，5 种子，Holm 校正 8 次比较）：**全部显著**。对最强基线 OCSVM 差 +0.2971、t=+45.25、原始 p=1.43e-06、Holm p=9.99e-06；对 V1 完整模型差 +0.3182、Holm p=5.95e-04。注意两点：其一，**主方法是唯一从 GPD 校准中获益的**（基线从 P95 换到 GPD@1% 后 F1 全部下降），且是唯一把实测 FPR 压到目标附近的——同一名义规则下 F1 与 FPR 两个轴同时占优；其二，管线回验最大差 P95 对冻结 V1 为 5.55e-17、主方法对 evt 归档为 0.000e+00，说明同一浮点路径。
+
+口径说明：OCSVM 分数恒为负，GPD 拟合前加常数平移；Q90 超出量对平移严格不变，恢复后的 u 已对未平移分位数断言相等，因此是**精确仿射改写**而非近似，已在 summary JSON 记录。**该显著性是已反复查看的 Friday 测试段上的探索性结果，主方法本身在此测试段上被选择过；确认级结论仍须按预注册在未查看数据上一次性评估。** 复现：`$env:PYTHONPATH='.gpu_env'; python route_a_baselines.py`（RTX 3060 约 166 秒）。
 
 ### 独立对账与负结果
 
@@ -152,3 +172,20 @@ python -X utf8 -m unittest discover -s tests -p 'test_*.py'
 仅 CIC-IDS-2017 完成真实验证。CAIDA/MAWI 在旧 `data/fetch.py` 中仅为占位，未验证。旧 `run_demo.py` 保留原型兼容入口，其自动回退、120 s `/24` 归因分类与本主实验协议不同，不能混用指标。旧 0.2953 为三类归因分类宏 F1，不是本表二值检测 F1。旧 Word/Markdown 为历史探索初稿，不代表当前硕士研究文稿。
 
 本项目当前证据不足以保证盲审、毕业或发表。文稿与答辩材料应将方法收益、失败事件、单数据集、时间戳/流记录可获得性限制和哈希碰撞明确写出。没有 C2 真实案例，不以 DDoS/扫描替代声称完成 C2。
+
+## 当前状态与待办（2026-12-21 更新，标清楚）
+
+**已完成并已推送：**
+
+- 独立对账检查器 `scripts/check_route_a.py` 五段全过，`results/route_a/verification.json` 已生成（含输入 SHA256、实测最大差、传播界、估计量口径声明）。
+- 单元测试 `tests/test_route_a_verification.py` 33 例 + 全套 50 例通过。
+- 论文表 6-3 十八格回填完毕，正文占位符清零；§2.5 加入两篇已核验的 Koopman 控制文献 [25][26]（Crossref 元数据 + Semantic Scholar 摘要双重核验）并划出适用边界。
+- 同协议基线矩阵：主方法对全部 8 个基线 Holm 校正后 p<0.001（详见上节）。
+- Word/PDF 重建（51 页、geometry_errors=0），五图重建。
+
+**明确未完成，不得声称已完成：**
+
+1. **论文扩写**：当前中文正文约 2.1 万字，目标五至六万字，待写（约需补第 2/4/5 章理论与系统细节、第 6 章基线矩阵小节）。
+2. **文稿构建脚本有三处已发现未修的排版缺陷**：`scripts/build_documents.py` 硬编码了旧 V1 中文摘要（F1 0.5691 那版）、旧英文 Abstract 与旧目录标题（第二至六章均为路线 A 重构前的标题、缺附录B）；`docs/thesis.md` 内的摘要/Abstract/目录因此在 Word 中不生效。修复前**当前 Word/PDF 的摘要与目录是过期的**。
+3. **逐页目视复核未做**：`audit_pdf.py` 只查几何（51 页、4 图、geometry_errors=0），`visual_review: False`。
+4. **预注册密封评估未执行**：首选新数据未到位（外网下载全断：UNSW 503、unb.ca 自签证书劫持、archive.org 超时；本地 CIC-IDS-2017 另有 5 天从未使用的数据可用作候选，但按 `docs/preregistration.md` §9 需先修订预注册）。基线矩阵与主结果的显著性均为**已查看测试段上的探索性结论**。
