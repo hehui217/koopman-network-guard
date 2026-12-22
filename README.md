@@ -97,8 +97,8 @@ python scripts/verify_archive.py     # 不需原始数据，核对 14 个哈希�
 **探索脚本**（RTX 3060，均为既有多轮查看测试段的事后探索，不替代密封验证）：
 
 ```powershell
-python -X utf8 evt_calibration.py --help    # 入口与参数以脚本为准；归档见 results/evt_calibration/
-python -X utf8 maha_ablation.py              # 810 行消融
+python -X utf8 evt_calibration.py            # 5 种子 EVT/GPD 校准；归档见 results/evt_calibration/
+python -X utf8 maha_ablation.py              # 810 行马氏设计消融
 python -X utf8 bucket_sensitivity.py         # 32–256 桶重训
 ```
 
